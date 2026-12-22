@@ -234,7 +234,7 @@ def summarize(results: list, seeds: int, backend: str, models: tuple[str, ...]) 
                 out[(name, key[3])] = None if a is None or b is None else sign * (b - a)
         return out
 
-    def evaluate(kind, mutation, levels, unit, metric, sign, noise):
+    def evaluate(kind, mutation, levels, unit, metric, sign, noise, tie=0.0):
         per_level, xs, ys, groups = [], [], [], []
         by_style = defaultdict(list)
         applicable = total = 0
@@ -246,7 +246,7 @@ def summarize(results: list, seeds: int, backend: str, models: tuple[str, ...]) 
                 xs.append(rank)
                 ys.append(v)
                 groups.append(f"{style}-{seed}")
-                by_style[style].append(0.5 if v == 0 else float(v > 0))
+                by_style[style].append(tie if v == 0 else float(v > 0))
             vals = np.array(list(ok.values()))
             test = np.array([v for (s, seed), v in ok.items() if seed % 2 == 1 or seeds == 1])
             per_level.append(
@@ -258,7 +258,7 @@ def summarize(results: list, seeds: int, backend: str, models: tuple[str, ...]) 
             )
         if not ys:
             return None
-        acc = [0.5 if v == 0 else float(v > 0) for v in ys]
+        acc = [tie if v == 0 else float(v > 0) for v in ys]
         # Severity 0 is the clean file, whose change is zero by definition.
         fixtures = sorted(set(groups))
         rho = spearman(xs + [0] * len(fixtures), ys + [0.0] * len(fixtures))
@@ -275,6 +275,7 @@ def summarize(results: list, seeds: int, backend: str, models: tuple[str, ...]) 
             "direction_ci95": ci,
             "monotonicity": rho,
             "coverage": applicable / total,
+            "n": applicable,
             "by_style": {s: float(np.mean(v)) for s, v in sorted(by_style.items())},
         }
 
@@ -304,7 +305,7 @@ def summarize(results: list, seeds: int, backend: str, models: tuple[str, ...]) 
             if row:
                 rows.append(row | {"group": m.group})
         for metric in sorted(pref):
-            row = evaluate("clip", m.name, m.levels, m.unit, metric, -1, 0.0)
+            row = evaluate("clip", m.name, m.levels, m.unit, metric, -1, 0.0, tie=0.5)
             if row:
                 response.append(
                     {
@@ -400,6 +401,11 @@ def validate(
 ) -> dict:
     from ..beats import resolve_backend
 
+    for given, known in ((suites, ("clip", "transition")), (styles or (), synth.STYLES)):
+        if set(given) - set(known):
+            raise ValueError(f"unknown {sorted(set(given) - set(known))}; known: {list(known)}")
+    if not suites:
+        raise ValueError("no suites given")
     backend = resolve_backend(backend)
     jobs = plan(seeds, backend, tuple(models), styles, suites)
     summary = summarize(execute(jobs, workers, progress), seeds, backend, tuple(models))

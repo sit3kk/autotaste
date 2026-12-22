@@ -3,7 +3,7 @@ import pytest
 
 from autotaste import Engine
 from autotaste.benchmark.mutations import MUTATIONS
-from autotaste.benchmark.validate import owner, validate
+from autotaste.benchmark.validate import TRANSITIONS, Job, _run, owner, validate
 from conftest import fixture
 
 STRONG = [
@@ -36,3 +36,38 @@ def test_validation_summary():
     clip = next(x for x in r["sensitivity"] if x["metric"] == "clipped_samples_pct")
     assert clip["direction_accuracy"] == 1 and clip["coverage"] == 1
     assert max(r["repeatability"].values()) == 0
+
+
+@pytest.fixture(scope="module")
+def jobs():
+    done = {}
+
+    def values(mutation, level):
+        if (mutation, level) not in done:
+            job = Job("transition", "rock", 0, mutation, level, (), "onset", "rock")
+            done[mutation, level] = _run(job)[1]
+        return done[mutation, level]
+
+    return values
+
+
+@pytest.mark.parametrize(
+    "case,metric",
+    [(n, m) for n, c in TRANSITIONS.items() for m in c.targets if n != "phrase_offset"],
+)
+def test_transition_faults_move_the_metric(jobs, case, metric):
+    c = TRANSITIONS[case]
+    before, after = (
+        jobs("clean", 0)[f"{metric}@tracks"],
+        jobs(case, c.levels[-1])[f"{metric}@tracks"],
+    )
+    assert c.targets[metric] * (after - before) > 0
+
+
+def test_transition_values(jobs):
+    clean = jobs("clean", 0)
+    assert jobs("tempo_mismatch", 4)["tempo_mismatch_pct@tracks"] == pytest.approx(4, abs=0.1)
+    louder = jobs("level_mismatch", 12)["loudness_step_lu@mix"] - clean["loudness_step_lu@mix"]
+    assert louder == pytest.approx(12, abs=1.5)
+    assert clean["tuning_difference_cents@tracks"] < 5
+    assert 1 < clean["overlap_duration_s@tracks"] <= clean["transition_duration_s@tracks"] + 4
