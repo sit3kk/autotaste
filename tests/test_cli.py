@@ -120,3 +120,25 @@ def test_evaluator_list():
 def test_synth(tmp_path):
     ok("synth", tmp_path / "s", "--styles", "rock", "--seconds", 6)
     assert json.loads((tmp_path / "s" / "truth.json").read_text())["rock.wav"]["bpm"]
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["synth", "out", "--styles", "nope"],
+        ["synth", "out", "--transition", "house"],
+        ["test", "bad.yaml"],
+        ["analyze", "x.wav", "--config", "list.yaml"],
+        ["validate-evaluators", "--suites", "foo", "--min-accuracy", "0.9"],
+    ],
+)
+def test_wrong_input_exits_with_2(args, tmp_path, monkeypatch):
+    from autotaste import cli
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "bad.yaml").write_text("a: [")
+    (tmp_path / "list.yaml").write_text("- a\n")
+    monkeypatch.setattr("sys.argv", ["music-eval", *args])
+    with pytest.raises(SystemExit) as e:
+        cli.main()
+    assert e.value.code == 2

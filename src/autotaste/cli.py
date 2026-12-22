@@ -76,6 +76,8 @@ def settings(
     windows=None,
 ) -> Settings:
     data = yaml.safe_load(config.read_text("utf-8")) or {} if config else {}
+    if not isinstance(data, dict):
+        raise ValueError(f"{config}: expected a mapping")
     given = {
         "evaluators": names(evaluators),
         "profile": profile,
@@ -125,10 +127,6 @@ def show(report: Report) -> None:
     if report.composite:
         c = report.composite
         typer.echo(f"\ncomposite {num(c.value)}" + (f" missing {c.missing}" if c.missing else ""))
-
-
-def failed(reports: list[Report]) -> bool:
-    return any(r.status == "error" for x in reports for r in x.results)
 
 
 def expand(paths: list[Path]) -> list[Path]:
@@ -183,14 +181,23 @@ def analyze(
         references=[Audio.load(p) for p in reference or []] or None,
         stems={k: Audio.load(v) for k, v in stems.items()} or None,
     )
-    reports = []
+    reports, unreadable = [], 0
     for p in files:
-        reports.append(engine.analyze(p, s.windows, ctx))
+        try:
+            reports.append(engine.analyze(p, s.windows, ctx))
+        except (ValueError, RuntimeError, OSError) as e:
+            if len(files) == 1:
+                raise
+            typer.echo(f"error: {p}: {e}", err=True)
+            unreadable += 1
+            continue
         if not as_json:
             show(reports[-1])
     data = [r.model_dump(mode="json") for r in reports]
-    text = dumps(data[0] if len(data) == 1 else data)
+    text = dumps(data[0] if len(files) == 1 else data)
     finish(reports, text, html, out, as_json)
+    if unreadable:
+        raise typer.Exit(1)
 
 
 def finish(reports, text, html, out, as_json) -> None:
@@ -201,7 +208,10 @@ def finish(reports, text, html, out, as_json) -> None:
     write(out, text)
     if html:
         write(html, render(reports))
-    if failed(reports):
+    errors = [(x.audio, r) for x in reports for r in x.results if r.status == "error"]
+    for name, r in errors:
+        typer.echo(f"error: {name}: {r.evaluator}: {r.message}", err=True)
+    if errors:
         raise typer.Exit(1)
 
 
@@ -270,6 +280,8 @@ def transition(
 
     def place(path, at):
         v = [float(x) for x in at.split(":")]
+        if not 2 <= len(v) <= 3 or v[-1] <= 0 < len(v) - 2:
+            raise ValueError(f"{at!r}: expected mix_time:track_time[:rate]")
         return Placement(Audio.load(path), *v, phrase_beats=phrase_beats)
 
     ctx = Context()
@@ -329,8 +341,12 @@ def benchmark(
     emit(r, out, as_json)
     if html:
         write(html, render_benchmark(r, f"Benchmark: {r['dataset']}"))
-    if r["errors"]:
-        typer.echo(f"{len(r['errors'])} files had evaluator errors", err=True)
+    check_errors(r)
+
+
+def check_errors(result: dict) -> None:
+    if result["errors"]:
+        typer.echo(f"{len(result['errors'])} files had evaluator errors", err=True)
         raise typer.Exit(1)
 
 
@@ -544,6 +560,7 @@ def agreement(
     emit(r, out, as_json)
     if html:
         write(html, render_benchmark(r, f"Listening test: {r['dataset']}"))
+    check_errors(r)
 
 
 @app.command()
@@ -578,10 +595,16 @@ def synth(
     """Write synthetic test audio with known ground truth."""
     from .benchmark import synth as sy
 
+    chosen = transition.split(":") if transition else styles.split(",") if styles else sy.STYLES
+    if transition and len(chosen) != 2:
+        raise ValueError("--transition needs styleA:styleB")
+    unknown = set(chosen) - set(sy.STYLES)
+    if unknown:
+        raise ValueError(f"unknown styles {sorted(unknown)}; known: {', '.join(sy.STYLES)}")
     out.mkdir(parents=True, exist_ok=True)
     truth = {}
     if transition:
-        a, b = transition.split(":")
+        a, b = chosen
         bpm = sy.STYLES[a].bpm
         length = max(seconds, 80 * 60 / bpm + 1)
         mix = sy.transition(
@@ -599,7 +622,7 @@ def synth(
             "bpm": bpm,
         }
     else:
-        for s in styles.split(",") if styles else sy.STYLES:
+        for s in chosen:
             fx = sy.render(s, seed, seconds)
             fx.audio.save(out / f"{s}.wav")
             truth[f"{s}.wav"] = {"bpm": fx.bpm, "key": fx.key}
@@ -609,7 +632,7 @@ def synth(
 def main() -> None:
     try:
         app()
-    except (ValueError, RuntimeError, OSError) as e:
+    except (ValueError, RuntimeError, OSError, yaml.YAMLError) as e:
         if isinstance(e, BrokenPipeError):
             raise
         typer.echo(f"error: {e}", err=True)
