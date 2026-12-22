@@ -32,7 +32,7 @@ muq = ["torch>=2.2", "muq>=0.1.0", "transformers>=4.45,<5", "huggingface_hub>=0.
 audiobox = ["torch>=2.2", "audiobox-aesthetics>=0.0.4"]
 models = ["autotaste[beats,tunejury,laion,muq,audiobox]"]
 parquet = ["pyarrow>=15"]
-dev = ["pytest>=8", "ruff>=0.6", "pyloudnorm>=0.1.1"]
+dev = ["pytest>=8", "pytest-xdist>=3.5", "ruff>=0.6", "pyloudnorm>=0.1.1"]
 
 [project.scripts]
 music-eval = "autotaste.cli:main"
