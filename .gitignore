@@ -6,3 +6,5 @@ dist/
 .ruff_cache/
 /results/
 /fixtures/
+/examples/audio/
+/ratings.jsonl

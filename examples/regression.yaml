@@ -1,0 +1,16 @@
+# music-eval synth examples/audio --styles house,rock --seconds 14
+# music-eval test examples/regression.yaml
+name: master
+version: "1"
+audio: [audio/house.wav, audio/rock.wav]
+assertions:
+  - {metric: true_peak_dbtp, max: -1.0}
+  - {metric: clipped_samples_pct, max: 0.001}
+  - {metric: dropout_count, max: 0}
+  - {metric: integrated_lufs, min: -18, max: -12}
+---
+name: steady tempo
+version: "1"
+audio: audio/house.wav
+assertions:
+  - {metric: tempo_variation_pct, max: 2.0}

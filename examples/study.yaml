@@ -1,0 +1,6 @@
+# music-eval synth examples/audio --styles house,rock --seconds 14
+# music-eval listen examples/study.yaml -o ratings.jsonl
+name: example
+match_loudness: true
+pairs:
+  - {id: one, a: audio/house.wav, b: audio/rock.wav}
