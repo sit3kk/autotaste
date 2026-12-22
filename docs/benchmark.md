@@ -65,7 +65,7 @@ Weak spots:
 - `bass_overlap_pct` did not react in 2 of 9 pairs (house into house, jazz into jazz);
   `bass_buildup_db` did not in one (ambient into ballad).
 - One click is detected in 75 % of clips. A click that coincides with a drum attack can be counted as
-  the attack.
+  the attack. So can a hard splice from a quiet part to a loud one.
 - Displayed tempo can be half or double the perceived one. Phrases are compared at the faster count.
 - `phrase_alignment_error_beats` gives no value when phrase boundaries are unclear.
 - The fallback `onset` beat backend can lock to the off-beat or to double tempo. Use `beats` for

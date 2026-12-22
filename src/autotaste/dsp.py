@@ -176,6 +176,7 @@ def drum_attacks(
     """Which discontinuities start a drum hit: the level rises after them, or the sound recurs.
 
     A sustained tone recurs too, so the sound must also differ from the 100 ms before the jump.
+    A splice from a quiet to a loud part looks like an attack and is reported as one.
     """
     guard, near, w, before = (int(s * sr) for s in (0.002, 0.01, 0.05, 0.1))
     slack, most = 5, 500
@@ -199,7 +200,9 @@ def drum_attacks(
     others = [unit(windows(at[pick], guard + k, w)) for k in range(-slack, slack + 1)]
     for i in range(0, len(at), 512):
         a = at[i : i + 512]
-        rise = level(windows(a, guard, near)) - level(windows(a, -guard - near, near))
+        # Two windows: a click may still ring in the first, a hit lasts through both.
+        louder = np.minimum(level(windows(a, guard, near)), level(windows(a, guard + near, near)))
+        rise = louder - level(windows(a, -guard - near, near))
         attack = (rise > rise_db) & (a - edge >= guard + near)
         after = unit(windows(a, guard, w))
         r = np.max([np.abs(after @ o.T) for o in others], axis=0)

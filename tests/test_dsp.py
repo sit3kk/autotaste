@@ -138,3 +138,12 @@ def test_each_rule_for_drum_attacks():
     at = [k * 1.0 for k in range(1, 8)]
     assert dsp.drum_attacks(different, SR, at).all()  # louder after the jump
     assert dsp.drum_attacks(same, SR, at, rise_db=99).all()  # the same sound every time
+
+
+@pytest.mark.parametrize("ms", [0.5, 1, 2])
+def test_single_pop_in_a_quiet_part_is_counted(ms):
+    x = 0.001 * np.random.default_rng(0).normal(size=4 * SR)
+    n = int(6 * ms * SR / 1000)
+    x[2 * SR : 2 * SR + n] += 0.5 * np.exp(-np.arange(n) / (ms * SR / 1000))
+    r = Engine(["defects"], cache=False).analyze(Audio(np.stack([x, x]), SR))
+    assert r.metric("click_count") == 1
