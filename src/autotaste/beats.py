@@ -208,6 +208,11 @@ def tempo_ratio(a: float, b: float) -> float:
     return r
 
 
+def subdivide(times: np.ndarray) -> np.ndarray:
+    """Beats at double rate."""
+    return np.interp(np.arange(2 * len(times) - 1) / 2, np.arange(len(times)), times)
+
+
 def snapped_beats(audio: Audio, beats: Beats) -> np.ndarray:
     """Beats moved to their onset where there is a clear one."""
     on = local_onset_times(onset_envelope(audio), beats.times)

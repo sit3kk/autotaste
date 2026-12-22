@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from autotaste import Context, Engine, Placement
+from autotaste import beats as B
 from autotaste.benchmark import synth
 from autotaste.evaluators.transition import detect_transition, fit_ramp
 
@@ -60,3 +61,19 @@ def test_detection():
     m = synth.transition(a, b, 24, 8)
     r = detect_transition(m.audio)
     assert r.start < m.end and r.end > m.start
+
+
+@pytest.mark.parametrize("halved", ["a", "b"])
+@pytest.mark.parametrize("shift", [0, 4])
+def test_phrases_when_one_track_is_counted_at_half_tempo(monkeypatch, halved, shift):
+    a, b = synth.render("house", 0, 45, 124, 0), synth.render("house", 50, 45, 124, 0)
+    m = synth.transition(a, b, 32, 16, offset_beats=shift)
+    half = getattr(m, halved).audio.digest
+    fake = {}
+    for fx in (m.a, m.b):
+        t = fx.beats[::2] if fx.audio.digest == half else fx.beats
+        fake[fx.audio.digest] = B.Beats(np.asarray(t), None, 1.0, "onset")
+    monkeypatch.setattr(B, "track_beats", lambda audio, *_: fake[audio.digest])
+    r = run(m)
+    assert r.metric("tempo_mismatch_pct") < 0.3
+    assert r.metric("phrase_alignment_error_beats") == pytest.approx(shift, abs=0.5)

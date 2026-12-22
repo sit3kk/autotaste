@@ -139,7 +139,7 @@ def phrase_phase(
 class Transition(Evaluator):
     info = EvaluatorInfo(
         name="transition",
-        version="1",
+        version="2",
         category="transition",
         requires=["transition"],
         whole_track=True,
@@ -464,7 +464,16 @@ class Transition(Evaluator):
             self._report_beats(error, start - out.offset, end - out.offset, out)
 
         length = pa.phrase_beats or pb.phrase_beats or self.params["phrase_beats"]
-        found = [phrase_phase(p.audio, b.times, length, b.downbeats) for p, b, _ in sides]
+        counted = [b.times for _, b, _ in sides]
+        slow = int(bpm[0] > bpm[1])
+        if 1.8 < bpm[1 - slow] / bpm[slow] < 2.2:  # one track was tracked at half tempo
+            counted[slow] = B.subdivide(counted[slow])
+            bpm[slow] *= 2
+            ma, mb = (B.subdivide(m) if i == slow else m for i, m in enumerate((ma, mb)))
+        found = [
+            phrase_phase(p.audio, t, length, b.downbeats)
+            for (p, b, _), t in zip(sides, counted, strict=True)
+        ]
         if None in found:
             return self._missing(out, names[2:], f"needs {3 * length + 1} beats of each track")
         if not 0.9 < bpm[1] / bpm[0] < 1.1:
