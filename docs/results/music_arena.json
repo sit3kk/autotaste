@@ -1,0 +1,136 @@
+{
+ "autotaste_version": "0.1.0",
+ "dataset": "music-arena-2026-07-sample",
+ "items": 240,
+ "split": "all",
+ "seed": 0,
+ "errors": {},
+ "metrics": [
+  {
+   "metric": "integrated_lufs",
+   "kind": "contextual",
+   "direction": "descriptive",
+   "n_pairs": 240,
+   "pairwise_accuracy": 0.6583333333333333,
+   "pairwise_ci95": [
+    0.5981648302561049,
+    0.7138661790017211
+   ],
+   "pairwise_by_genre": {
+    "instrumental": {
+     "n": 182,
+     "value": 0.6538461538461539
+    },
+    "vocal": {
+     "n": 58,
+     "value": 0.6724137931034483
+    }
+   }
+  },
+  {
+   "metric": "loudness_range_lu",
+   "kind": "contextual",
+   "direction": "descriptive",
+   "n_pairs": 240,
+   "pairwise_accuracy": 0.7,
+   "pairwise_ci95": [
+    0.5975508611721189,
+    0.7806144826351593
+   ],
+   "pairwise_by_genre": {
+    "instrumental": {
+     "n": 182,
+     "value": 0.7747252747252747
+    },
+    "vocal": {
+     "n": 58,
+     "value": 0.46551724137931033
+    }
+   }
+  },
+  {
+   "metric": "true_peak_dbtp",
+   "kind": "technical",
+   "direction": "lower_is_better",
+   "n_pairs": 240,
+   "pairwise_accuracy": 0.38333333333333336,
+   "pairwise_ci95": [
+    0.33053825328006964,
+    0.44068721782251496
+   ],
+   "pairwise_by_genre": {
+    "instrumental": {
+     "n": 182,
+     "value": 0.3956043956043956
+    },
+    "vocal": {
+     "n": 58,
+     "value": 0.3448275862068966
+    }
+   }
+  },
+  {
+   "metric": "psr_db",
+   "kind": "contextual",
+   "direction": "descriptive",
+   "n_pairs": 240,
+   "pairwise_accuracy": 0.35,
+   "pairwise_ci95": [
+    0.2916666666666667,
+    0.423655453014903
+   ],
+   "pairwise_by_genre": {
+    "instrumental": {
+     "n": 182,
+     "value": 0.3076923076923077
+    },
+    "vocal": {
+     "n": 58,
+     "value": 0.4827586206896552
+    }
+   }
+  },
+  {
+   "metric": "max_level_jump_lu",
+   "kind": "contextual",
+   "direction": "descriptive",
+   "n_pairs": 240,
+   "pairwise_accuracy": 0.5958333333333333,
+   "pairwise_ci95": [
+    0.48615436129248285,
+    0.6800233463035019
+   ],
+   "pairwise_by_genre": {
+    "instrumental": {
+     "n": 182,
+     "value": 0.6868131868131868
+    },
+    "vocal": {
+     "n": 58,
+     "value": 0.3103448275862069
+    }
+   }
+  },
+  {
+   "metric": "tunejury_reward",
+   "kind": "preference",
+   "direction": "higher_is_better",
+   "n_pairs": 240,
+   "pairwise_accuracy": 0.5791666666666667,
+   "pairwise_ci95": [
+    0.5103663340336134,
+    0.6401519113731456
+   ],
+   "pairwise_by_genre": {
+    "instrumental": {
+     "n": 182,
+     "value": 0.6153846153846154
+    },
+    "vocal": {
+     "n": 58,
+     "value": 0.46551724137931033
+    }
+   }
+  }
+ ]
+}
