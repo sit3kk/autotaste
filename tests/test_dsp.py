@@ -1,0 +1,89 @@
+import numpy as np
+import pytest
+
+from autotaste import Audio, Engine, dsp
+from conftest import SR, fixture, sine
+
+
+def test_loudness_of_reference_tone():
+    # EBU Tech 3341: a stereo 1 kHz tone at -23 dBFS per channel reads -23 LUFS.
+    assert dsp.integrated_loudness(sine(1000, 20, 10 ** (-23 / 20))) == pytest.approx(-23, abs=0.1)
+
+
+@pytest.mark.parametrize("style", ["rock", "ambient"])
+def test_loudness_matches_pyloudnorm(style):
+    pyln = pytest.importorskip("pyloudnorm")
+    a = fixture(style).audio
+    assert dsp.integrated_loudness(a) == pytest.approx(
+        pyln.Meter(a.sr).integrated_loudness(a.samples.T), abs=0.1
+    )
+
+
+def test_true_peak_sees_between_samples():
+    a = sine(SR / 4, 1, amp=1.0, phase=np.pi / 4)
+    assert 20 * np.log10(np.abs(a.samples).max()) == pytest.approx(-3.01, abs=0.01)
+    assert dsp.true_peak_db(a) == pytest.approx(0, abs=0.3)
+
+
+def test_digital_silence_has_no_numbers():
+    r = Engine(["levels", "defects", "spectrum", "stereo"], cache=False).analyze(
+        Audio(np.zeros((2, SR * 5)), SR)
+    )
+    assert [x.status for x in r.results] == ["ok"] * 4
+    assert r.metric("integrated_lufs") is None
+    assert r.metric("spectral_tilt_db_oct") is None
+
+
+def test_clipping_is_located():
+    y = fixture("rock").audio.samples.copy()
+    a, b = 5 * SR, 6 * SR
+    y[:, a:b] = np.clip(y[:, a:b] * 6, -0.8, 0.8)
+    r = Engine(["defects"], cache=False).analyze(Audio(y, SR))
+    hits = [f for f in r.findings if f.code == "clipping"]
+    assert hits and all(4.9 < f.start and f.end < 6.1 for f in hits)
+
+
+def test_clipping_survives_gain_reduction():
+    y = np.clip(fixture("rock").audio.samples * 4, -1, 1) * 0.5
+    assert (
+        Engine(["defects"], cache=False).analyze(Audio(y, SR)).metric("clipped_samples_pct") > 0.1
+    )
+
+
+def test_gap_and_click_are_located():
+    y = fixture("house").audio.samples.copy()
+    y[:, 3 * SR : 3 * SR + 2000] = 0
+    y[:, 8 * SR] += 0.8
+    r = Engine(["defects"], cache=False).analyze(Audio(y, SR))
+    at = {f.code: f.start for f in r.findings}
+    assert at["dropout"] == pytest.approx(3, abs=0.05)
+    assert at["click"] == pytest.approx(8, abs=0.05)
+
+
+@pytest.mark.parametrize("style", ["house", "rock", "acoustic_ballad", "ambient"])
+def test_clean_audio_has_no_defects(style):
+    r = Engine(["defects"], cache=False).analyze(fixture(style).audio)
+    assert {
+        k: r.metric(k)
+        for k in ("clipped_samples_pct", "dropout_count", "click_count", "stutter_count")
+    } == dict.fromkeys(("clipped_samples_pct", "dropout_count", "click_count", "stutter_count"), 0)
+
+
+def test_inverted_channel_is_reported():
+    y = fixture("rock").audio.samples.copy()
+    y[1] *= -1
+    r = Engine(["stereo"], cache=False).analyze(Audio(y, SR))
+    assert r.metric("phase_correlation") < -0.9
+    assert r.metric("mono_loss_db") > 6
+
+
+@pytest.mark.parametrize("sr", [32000, 48000, 96000])
+def test_sample_rates(sr):
+    import soxr
+
+    a = fixture("rock").audio
+    y = soxr.resample(a.samples.T, a.sr, sr).T
+    base = Engine(["levels"], cache=False).analyze(a).metric("integrated_lufs")
+    assert Engine(["levels"], cache=False).analyze(Audio(y, sr)).metric(
+        "integrated_lufs"
+    ) == pytest.approx(base, abs=0.15)
