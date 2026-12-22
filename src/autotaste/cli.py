@@ -206,7 +206,7 @@ def finish(reports, text, html, out, as_json) -> None:
     if as_json:
         typer.echo(text, nl=False)
     write(out, text)
-    if html:
+    if html and reports:
         write(html, render(reports))
     errors = [(x.audio, r) for x in reports for r in x.results if r.status == "error"]
     for name, r in errors:

@@ -97,7 +97,7 @@ def handler(app: App, local: bool = True):
 
         def _foreign(self) -> bool:
             """A web page can point its own domain at this machine; its Host header shows it."""
-            name = re.sub(r":\d+$", "", self.headers.get("Host", ""))
+            name = re.sub(r":\d+$", "", self.headers.get("Host", "").lower())
             return local and name not in LOOPBACK
 
         def do_GET(self):

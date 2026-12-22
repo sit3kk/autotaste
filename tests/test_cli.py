@@ -142,3 +142,11 @@ def test_wrong_input_exits_with_2(args, tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as e:
         cli.main()
     assert e.value.code == 2
+
+
+def test_folder_without_readable_audio(tmp_path):
+    for n in "ab":
+        (tmp_path / f"{n}.wav").write_bytes(b"x")
+    r = CliRunner().invoke(app, ["analyze", str(tmp_path), "--html", str(tmp_path / "r.html")])
+    assert r.exit_code == 1 and r.output.count("error:") == 2
+    assert not (tmp_path / "r.html").exists()
