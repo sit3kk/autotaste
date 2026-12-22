@@ -54,6 +54,9 @@ class App:
         for s in scores:
             if any(k not in self.study.scales or v not in (1, 2, 3, 4, 5) for k, v in s.items()):
                 raise ValueError("invalid scores")
+        problems = [[round(float(t), 2) for t in side] for side in problems]
+        if any(not 0 <= t < 1e6 for side in problems for t in side):
+            raise ValueError("invalid problem time")
         a, b = (0, 1) if a_first else (1, 0)
         row = Rating(
             study=self.study.name,
@@ -63,15 +66,18 @@ class App:
             preference="tie" if choice == "tie" else "a" if (choice == "1") == a_first else "b",
             scores_a=scores[a],
             scores_b=scores[b],
-            problems_a=[round(float(t), 2) for t in problems[a]],
-            problems_b=[round(float(t), 2) for t in problems[b]],
+            problems_a=problems[a],
+            problems_b=problems[b],
             created=now(),
         )
         with self.lock, self.out.open("a", encoding="utf-8") as f:
             f.write(row.model_dump_json() + "\n")
 
 
-def handler(app: App):
+LOOPBACK = ("127.0.0.1", "localhost", "[::1]", "::1")
+
+
+def handler(app: App, local: bool = True):
     page = (files("autotaste") / "templates" / "listen.html").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
@@ -89,7 +95,14 @@ def handler(app: App):
             if self.command != "HEAD":
                 self.wfile.write(body)
 
+        def _foreign(self) -> bool:
+            """A web page can point its own domain at this machine; its Host header shows it."""
+            name = re.sub(r":\d+$", "", self.headers.get("Host", ""))
+            return local and name not in LOOPBACK
+
         def do_GET(self):
+            if self._foreign():
+                return self._send(403)
             if self.path == "/":
                 return self._send(200, page, "text/html; charset=utf-8")
             if self.path.startswith("/clip/"):
@@ -115,7 +128,10 @@ def handler(app: App):
 
         def do_POST(self):
             # A JSON content type cannot be sent cross-origin without a preflight.
-            length = int(self.headers.get("Content-Length") or 0)
+            if self._foreign():
+                return self._send(403)
+            length = self.headers.get("Content-Length") or "0"
+            length = int(length) if re.fullmatch(r"[0-9]{1,12}", length) else MAX_BODY + 1
             if self.headers.get("Content-Type") != "application/json" or length > MAX_BODY:
                 return self._send(400)
             try:
@@ -137,7 +153,7 @@ def serve(
 ) -> None:
     with tempfile.TemporaryDirectory() as work:
         app = App(study, root, out, Path(work))
-        with ThreadingHTTPServer((host, port), handler(app)) as server:
+        with ThreadingHTTPServer((host, port), handler(app, host in LOOPBACK)) as server:
             if ready:
                 ready(server)
             try:

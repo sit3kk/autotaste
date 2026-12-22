@@ -101,7 +101,7 @@ def read_ratings(path: str | Path) -> list[Rating]:
     for line in lines:
         if line.strip():
             r = Rating.model_validate_json(line)
-            latest[(r.rater, r.pair)] = r  # a corrected answer replaces the earlier one
+            latest[(r.study, r.rater, r.pair)] = r  # a corrected answer replaces the earlier one
     return list(latest.values())
 
 
@@ -127,11 +127,11 @@ def analyze(
     **options,
 ) -> dict:
     """Inter-rater agreement, and agreement between metrics and the pooled judgments."""
-    raters = sorted({r.rater for r in ratings})
     column = {p.id: i for i, p in enumerate(study.pairs)}
-    ratings = [r for r in ratings if r.pair in column]
+    ratings = [r for r in ratings if r.study == study.name and r.pair in column]
     if not ratings:
-        raise ValueError("no ratings for this study")
+        raise ValueError(f"no ratings for study {study.name!r}")
+    raters = sorted({r.rater for r in ratings})
     vote = {"a": 1.0, "b": -1.0, "tie": 0.0}
     m = np.full((len(raters), len(study.pairs)), np.nan)
     scales = {s: np.full((len(raters), 2 * len(study.pairs)), np.nan) for s in study.scales}

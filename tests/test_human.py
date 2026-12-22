@@ -191,3 +191,26 @@ def test_manifest_errors_name_the_line(tmp_path):
     )
     with pytest.raises(ValueError, match=":2:"):
         load_manifest(tmp_path)
+
+
+def test_ratings_of_another_study_are_ignored(study):
+    s = load_study(study / "study.yaml")
+    row = {"rater": "r", "pair": "p0", "a_shown_first": True, "preference": "a", "created": "x"}
+    lines = [json.dumps(row | {"study": n, "rater": n}) for n in ("clip", "other")]
+    (study / "r.jsonl").write_text("\n".join(lines))
+    r = analyze(s, read_ratings(study / "r.jsonl"), study, ["levels"])
+    assert r["raters"] == r["ratings"] == 1
+
+
+def test_requests_for_another_host_are_refused(server):
+    with pytest.raises(urllib.error.HTTPError) as e:
+        get(server + "/", Host="evil.example")
+    assert e.value.code == 403
+
+
+def test_problem_time_must_be_finite(server):
+    s = post(server + "/api/start", {})
+    body = {"rater": s["rater"], "trial": 0, "preference": "1", "problems": [[float("nan")], []]}
+    with pytest.raises(urllib.error.HTTPError) as e:
+        post(server + "/api/rate", body)
+    assert e.value.code == 400
