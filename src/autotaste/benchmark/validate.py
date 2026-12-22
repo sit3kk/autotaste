@@ -53,6 +53,7 @@ TRANSITIONS = {
 PAIRS = [
     ("house", "house"),
     ("rock", "house"),
+    ("rock", "rock"),
     ("drum_and_bass", "drum_and_bass"),
     ("hip_hop", "hip_hop"),
     ("jazz_waltz", "jazz_waltz"),
