@@ -53,10 +53,15 @@ class Masking(Evaluator):
             active = x[i] > 1e-3 * np.percentile(x[i].max(axis=1), 95)
             others = x.sum(axis=0) - x[i]
             masked = others > x[i] * 10 ** (self.params["margin_db"] / 10)
-            share[n] = 100 * float(masked[active].mean()) if active.any() else 0.0
-        out.details["masked_pct"] = {k: round(v, 2) for k, v in share.items()}
-        out.metric("masked_pct_max", max(share.values()))
-        out.metric("masked_pct_mean", float(np.mean(list(share.values()))))
+            share[n] = 100 * float(masked[active].mean()) if active.any() else None
+        out.details["masked_pct"] = {
+            k: None if v is None else round(v, 2) for k, v in share.items()
+        }
+        audible = [v for v in share.values() if v is not None]
+        out.metric("masked_pct_max", max(audible, default=None), reason="stems are silent")
+        out.metric(
+            "masked_pct_mean", np.mean(audible) if audible else None, reason="stems are silent"
+        )
 
 
 def _erb(audio) -> np.ndarray:

@@ -161,3 +161,90 @@ def test_calibrate(tmp_path):
     assert all(o.passed for o in run_test(t))
     with pytest.raises(ValueError, match="at least 5"):
         calibrate(files[:3], ["integrated_lufs"], "rock")
+
+
+def quiet_then_loud(tmp_path):
+    fx = fixture("rock", seconds=26.0).audio
+    y = fx.samples.copy()
+    y[:, : y.shape[1] // 2] *= 0.1
+    Audio(y, fx.sr).save(tmp_path / "x.wav")
+
+
+def test_every_window_is_checked_next_to_transition_metrics(tmp_path):
+    quiet_then_loud(tmp_path)
+    limit = Engine(["levels"], cache=False).analyze(tmp_path / "x.wav").metric("integrated_lufs")
+    bound = {"metric": "integrated_lufs", "min": limit - 3, "every_window": True}
+    spec = {
+        "name": "t",
+        "audio": "x.wav",
+        "windows": "sliding:3",
+        "transition": {"start": 12, "end": 14},
+        "assertions": [bound, {"metric": "loudness_step_lu", "min": 1}],
+    }
+    out = run_test(QualityTest.model_validate(spec), tmp_path, cache=False)
+    windows = [r for r in out if r.metric == "integrated_lufs"]
+    assert len(windows) > 5 and not all(r.passed for r in windows)
+
+
+def test_failed_evaluator_fails_the_assertion(tmp_path, monkeypatch):
+    quiet_then_loud(tmp_path)
+    levels = registry()["levels"]
+    run = levels.run
+
+    def broken(self, audio, ctx, out):
+        if audio.duration > 5:
+            raise RuntimeError("boom")
+        run(self, audio, ctx, out)
+
+    monkeypatch.setattr(levels, "run", broken)
+    spec = {
+        "name": "t",
+        "audio": "x.wav",
+        "windows": "sliding:4",
+        "assertions": [{"metric": "integrated_lufs", "max": 0, "allow_missing": True}],
+    }
+    (r,) = run_test(QualityTest.model_validate(spec), tmp_path, cache=False)
+    assert not r.passed and "boom" in r.reason
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"assertions": [{"metric": "psr_db", "max": float("nan")}]},
+        {"transition": {"start": 23, "end": 15}},
+    ],
+)
+def test_yaml_rejects_checks_that_cannot_fail(change):
+    spec = {"name": "t", "audio": "x.wav", "assertions": [{"metric": "psr_db", "min": 1}]}
+    with pytest.raises(ValueError):
+        QualityTest.model_validate(spec | change)
+
+
+def test_empty_test_file_is_an_error(tmp_path):
+    (tmp_path / "t.yaml").write_text("# nothing\n")
+    with pytest.raises(ValueError, match="no tests"):
+        load_tests(tmp_path / "t.yaml")
+
+
+def test_compare_lists_metrics_of_either_file():
+    short, full = fixture("rock").audio.slice(0, 3), fixture("rock").audio
+    e = Engine(["levels", "rhythm"], cache=False, beat_backend="onset")
+    x, y = e.compare(short, full), e.compare(full, short)
+    assert {c.metric for c in x.comparisons} == {c.metric for c in y.comparisons}
+    assert "tempo_bpm" in {c.metric for c in x.comparisons}
+
+
+def test_damaged_cache_is_recomputed(tmp_path):
+    e = Engine(["levels"])
+    first = e.analyze(fixture("rock").audio)
+    for p in e.cache.root.rglob("*.json"):
+        p.write_text(p.read_text()[:20])
+    again = e.analyze(fixture("rock").audio)
+    assert again.metric("integrated_lufs") == first.metric("integrated_lufs")
+
+
+def test_silent_stem_is_not_counted_as_unmasked():
+    fx = fixture("rock").audio
+    stems = {"a": fx, "b": fx, "silent": Audio(np.zeros_like(fx.samples), fx.sr)}
+    r = Engine(["masking"], cache=False).analyze(fx, context=ev.Context(stems=stems))
+    assert r.results[0].details["masked_pct"]["silent"] is None

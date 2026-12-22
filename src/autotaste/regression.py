@@ -9,15 +9,15 @@ import yaml
 from pydantic import Field, model_validator
 
 from .audio import Audio
-from .engine import Engine, Windows
+from .engine import Engine, Windows, find_transition
 from .evaluator import Context, Placement, metric_specs, registry
 from .schemas import Report, Strict
 
 
 class Assertion(Strict):
     metric: str
-    min: float | None = None
-    max: float | None = None
+    min: float | None = Field(None, allow_inf_nan=False)
+    max: float | None = Field(None, allow_inf_nan=False)
     allow_missing: bool = False  # pass when the metric is undefined, e.g. no stable pulse
     every_window: bool = False  # also check each window, not only the whole file
 
@@ -52,6 +52,12 @@ class TransitionSpec(Strict):
     end: float
     a: Track | None = None
     b: Track | None = None
+
+    @model_validator(mode="after")
+    def _ordered(self):
+        if self.end < self.start:
+            raise ValueError("transition ends before it starts")
+        return self
 
     def context(self, root: Path) -> Context:
         return Context(
@@ -94,6 +100,8 @@ class Outcome(Strict):
 
 def load_tests(path: str | Path) -> list[QualityTest]:
     docs = [d for d in yaml.safe_load_all(Path(path).read_text("utf-8")) if d]
+    if not docs:
+        raise ValueError(f"{path}: no tests")
     return [QualityTest.model_validate(d) for d in docs]
 
 
@@ -107,11 +115,13 @@ def run_test(test: QualityTest, root: str | Path = ".", **engine_args) -> list[O
     engine = Engine(names, profile=profile, params=test.params, **engine_args)
     ctx = test.transition.context(root) if test.transition else None
     windows = Windows.parse(test.windows)
-    if ctx is None and "transition" in names:
-        windows = Windows("transition")
     out = []
     for name in [test.audio] if isinstance(test.audio, str) else test.audio:
-        report = engine.analyze(root / name, windows=windows, context=ctx)
+        audio = Audio.load(root / name)
+        where = ctx
+        if where is None and "transition" in names:
+            where = Context(transition=find_transition(audio))
+        report = engine.analyze(audio, windows=windows, context=where)
         for a in test.assertions:
             out += _check(test, name, a, report)
     return out
@@ -119,15 +129,19 @@ def run_test(test: QualityTest, root: str | Path = ".", **engine_args) -> list[O
 
 def _check(test: QualityTest, audio: str, a: Assertion, report: Report) -> list[Outcome]:
     base = dict(test=test.name, audio=audio, metric=a.metric, min=a.min, max=a.max)
-    hits = [r for r in report.results if a.metric in r.metrics]
-    if not hits:
-        why = "; ".join(f"{r.evaluator}: {r.message}" for r in report.results if r.message)
-        return [Outcome(**base, value=None, passed=False, reason=why or "metric not produced")]
+    owner = next(n for n, c in registry().items() if a.metric in {m.name for m in c.info.metrics})
+    results = [r for r in report.results if r.evaluator == owner]
     if not a.every_window:
-        hits = [max(hits, key=lambda r: r.end - r.start)]
+        results = results[:1]  # the whole file comes first
     out = []
-    for r in hits:
-        m = r.metrics[a.metric]
+    for r in results:
+        m = r.metrics.get(a.metric)
+        if m is None:
+            skipped = r.status == "skipped" and a.allow_missing
+            why = f"{r.evaluator}: {r.message}" if r.message else "metric not produced"
+            at = dict(start=r.start, end=r.end)
+            out.append(Outcome(**base, value=None, passed=skipped, reason=why, **at))
+            continue
         if m.value is None:
             passed, reason = a.allow_missing, m.reason
         else:
@@ -176,6 +190,7 @@ def calibrate(
                 metric=m,
                 min=None if direction == "lower_is_better" else round(float(lo - pad), 6),
                 max=None if direction == "higher_is_better" else round(float(hi + pad), 6),
+                allow_missing=len(v) < len(reports),
             )
         )
     return QualityTest(name=name, audio=[str(f) for f in files], assertions=assertions), counts

@@ -100,7 +100,7 @@ class Output:
             unit=s.unit,
             kind=s.kind,
             direction=s.direction,
-            reason=reason,
+            reason=reason if value is None else None,
             normalized=None if normalized is None else float(normalized),
             confidence=None if confidence is None else float(np.clip(confidence, 0, 1)),
         )
@@ -137,6 +137,7 @@ class Evaluator(ABC):
 
     info: EvaluatorInfo
     defaults: dict[str, Any] = {}
+    cacheable = True  # False when the result depends on something outside the audio and parameters
 
     def __init__(self, **params: Any) -> None:
         unknown = set(params) - set(self.defaults)

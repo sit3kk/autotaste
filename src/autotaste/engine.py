@@ -76,7 +76,9 @@ class Windows:
                 raise ValueError(f"range {bad[0]} starts after the end of the audio ({d:.1f}s)")
             return [(a, min(b, d)) for a, b in self.ranges]
         if self.kind == "transition":
-            return [ctx.transition] if ctx.transition else []
+            if ctx.transition is None or ctx.transition[0] >= ctx.transition[1]:
+                return []  # a cut has no length to analyze on its own
+            return [(ctx.transition[0] - audio.start, ctx.transition[1] - audio.start)]
         if self.kind == "sliding":
             hop = self.hop or self.length
             if d <= self.length:
@@ -101,6 +103,16 @@ class Windows:
             first = found[0]
         step = int(self.hop or n)
         return [(float(t[i]), float(t[i + n])) for i in range(first, len(t) - n, step)]
+
+
+def find_transition(audio: Audio) -> tuple[float, float]:
+    """Start and end of the strongest transition, in seconds of the source file."""
+    from .evaluators.transition import detect_transition
+
+    region = detect_transition(audio)
+    if region is None:
+        raise ValueError("no transition detected; pass its start and end")
+    return audio.start + region.start, audio.start + region.end
 
 
 def resolve_device(name: str = "auto") -> str:
@@ -186,12 +198,7 @@ class Engine:
             beat_backend=self.beat_backend,
         )
         if windows.kind == "transition" and ctx.transition is None:
-            from .evaluators.transition import detect_transition
-
-            region = detect_transition(audio)
-            if region is None:
-                raise ValueError("no transition detected; pass its start and end")
-            ctx.transition = (region.start, region.end)
+            ctx.transition = find_transition(audio)
         spans = windows.spans(audio, ctx)
         parts = [(audio, True)] + [(audio.slice(a, b), False) for a, b in spans]
         results = []
@@ -250,9 +257,12 @@ class Engine:
             ev.cache_key(ctx),
             _context_key(ctx),
         )
-        hit = self.cache.get_text(key)
+        hit = self.cache.get_text(key) if ev.cacheable else None
         if hit is not None:
-            return EvaluatorResult.model_validate_json(hit).model_copy(update={"cached": True})
+            try:
+                return EvaluatorResult.model_validate_json(hit).model_copy(update={"cached": True})
+            except ValueError:
+                pass  # damaged file: compute again
         random.seed(self.seed)
         np.random.seed(self.seed)
         if "torch" in sys.modules:
@@ -268,7 +278,8 @@ class Engine:
                 seconds=time.perf_counter() - t,
             )
         result.seconds = round(time.perf_counter() - t, 4)
-        self.cache.put_text(key, result.model_dump_json())
+        if ev.cacheable:
+            self.cache.put_text(key, result.model_dump_json())
         return result
 
     def _composite(self, report: Report) -> Composite | None:
@@ -299,28 +310,29 @@ class Engine:
     ) -> PairReport:
         ra, rb = self.analyze(a, context=context_a), self.analyze(b, context=context_b)
         rows = []
-        for r in ra.results:
-            for name, m in r.metrics.items():
-                va, vb = m.value, rb.metric(name)
-                diff = None if va is None or vb is None else va - vb
-                better = None
-                if diff is not None and m.direction != Direction.NONE:
-                    if abs(diff) <= 1e-9:
-                        better = "tie"
-                    else:
-                        better = "a" if (diff > 0) == (m.direction == Direction.HIGHER) else "b"
-                rows.append(
-                    Comparison(
-                        metric=name,
-                        unit=m.unit,
-                        kind=m.kind,
-                        direction=m.direction,
-                        a=va,
-                        b=vb,
-                        difference=diff,
-                        better=better,
-                    )
+        # Either file can lack metrics, e.g. when it is too short for an evaluator.
+        metrics = {k: m for x in (rb, ra) for r in x.results for k, m in r.metrics.items()}
+        for name, m in metrics.items():
+            va, vb = ra.metric(name), rb.metric(name)
+            diff = None if va is None or vb is None else va - vb
+            better = None
+            if diff is not None and m.direction != Direction.NONE:
+                if abs(diff) <= 1e-9:
+                    better = "tie"
+                else:
+                    better = "a" if (diff > 0) == (m.direction == Direction.HIGHER) else "b"
+            rows.append(
+                Comparison(
+                    metric=name,
+                    unit=m.unit,
+                    kind=m.kind,
+                    direction=m.direction,
+                    a=va,
+                    b=vb,
+                    difference=diff,
+                    better=better,
                 )
+            )
         pref = {}
         x, y = ra.metric("tunejury_reward"), rb.metric("tunejury_reward")
         if x is not None and y is not None:

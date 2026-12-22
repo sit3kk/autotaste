@@ -41,6 +41,7 @@ def parse(text: str, duration: float) -> tuple[list[tuple[float, str]], int]:
 
 @register
 class Critique(Evaluator):
+    cacheable = False  # the server can change its model
     info = EvaluatorInfo(
         name="critique",
         version="1",

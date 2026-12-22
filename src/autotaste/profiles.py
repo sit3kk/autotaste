@@ -6,7 +6,7 @@ from importlib.resources import files
 from pathlib import Path
 
 import yaml
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .evaluator import metric_specs
 from .schemas import Kind, RangeCheck, Report, Strict
@@ -24,6 +24,12 @@ class Weight(Strict):
     weight: float = Field(gt=0)
     worst: float
     best: float
+
+    @model_validator(mode="after")
+    def _distinct(self):
+        if self.worst == self.best:
+            raise ValueError("composite: worst and best must differ")
+        return self
 
 
 class Profile(Strict):

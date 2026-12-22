@@ -52,7 +52,10 @@ class Cache:
     def array(self, key: str, compute) -> np.ndarray:
         p = self._path("embeddings", key, ".npy")
         if self.enabled and p.exists():
-            return np.load(p, allow_pickle=False)
+            try:
+                return np.load(p, allow_pickle=False)
+            except (ValueError, EOFError, OSError):
+                pass  # damaged file: compute again
         x = np.asarray(compute())
         if self.enabled:
             self._write(p, lambda f: np.save(f, x, allow_pickle=False))

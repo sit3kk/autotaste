@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from autotaste import Context, Engine, Placement
+from autotaste import Audio, Context, Engine, Placement
 from autotaste import beats as B
 from autotaste.benchmark import synth
 from autotaste.evaluators.transition import detect_transition, fit_ramp
@@ -77,3 +77,44 @@ def test_phrases_when_one_track_is_counted_at_half_tempo(monkeypatch, halved, sh
     r = run(m)
     assert r.metric("tempo_mismatch_pct") < 0.3
     assert r.metric("phrase_alignment_error_beats") == pytest.approx(shift, abs=0.5)
+
+
+@pytest.mark.parametrize("region", [(0, 0.3), (44.7, 45)])
+def test_transition_at_the_edge_of_the_file(region):
+    fx = synth.render("house", 0, 45, 124, 0)
+    ctx = Context(region, track_a=Placement(fx.audio), track_b=Placement(fx.audio))
+    r = Engine(["transition"], cache=False, beat_backend="onset").analyze(fx.audio, context=ctx)
+    assert r.results[0].status == "ok", r.results[0].message
+
+
+def test_detection_in_an_excerpt_uses_source_time():
+    a, b = synth.render("rubato_piano", 0, 40), synth.render("house", 1, 40)
+    a.beats, a.bpm = np.arange(0, 40, 1.0), 60.0
+    m = synth.transition(a, b, 24, 8)
+    e = Engine(["levels", "transition"], cache=False, beat_backend="onset")
+    r = e.analyze(m.audio.slice(4, 60), windows="transition")
+    part = next(x for x in r.results if x.evaluator == "levels" and x.end - x.start < 50)
+    assert part.start < m.end and part.end > m.start
+
+
+def test_cut_has_no_window():
+    fx = synth.render("house", 0, 30, 124, 0)
+    e = Engine(["levels"], cache=False)
+    r = e.analyze(fx.audio, windows="transition", context=Context(transition=(20, 20)))
+    assert len(r.results) == 1
+
+
+def test_track_played_at_another_speed(mix):
+    import soxr
+
+    source = Audio(soxr.resample(mix.a.audio.samples.T, 44100, 44100 * 1.03).T, 44100)
+    ctx = Context(
+        transition=(mix.start, mix.end),
+        track_a=Placement(source, rate=1.03),
+        track_b=Placement(mix.b.audio, mix_time=mix.b_mix_time),
+    )
+    r = Engine(["transition"], cache=False, beat_backend="onset").analyze(mix.audio, context=ctx)
+    assert r.metric("beat_alignment_error_ms") == pytest.approx(40, abs=5)
+    assert r.metric("tempo_mismatch_pct") < 0.3
+    # Playing 3 % slower lowers the source by 51 cents against track B.
+    assert r.metric("tuning_difference_cents") == pytest.approx(49, abs=3)

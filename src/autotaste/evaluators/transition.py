@@ -502,7 +502,7 @@ class Transition(Evaluator):
         a, b = (_at(p, t + audio.start) for p in (pa, pb))
         n = max(1, int(1.0 / (t[1] - t[0]))) if len(t) > 1 else 0
         blocks = len(t) // n if n else 0
-        if blocks < 2:
+        if blocks < 3:
             return self._missing(out, names, "region too short")
         times = t[: blocks * n].reshape(blocks, n).mean(axis=1)
         level, residual, energy = {}, 0.0, 0.0
