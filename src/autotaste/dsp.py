@@ -1,0 +1,293 @@
+"""Signal measurements. No knowledge of evaluators or profiles."""
+
+from __future__ import annotations
+
+import numpy as np
+from scipy import signal
+
+from .audio import Audio
+
+EPS = 1e-12
+BANDS = {
+    "sub": (20, 60),
+    "bass": (60, 150),
+    "low_mid": (150, 500),
+    "mid": (500, 2000),
+    "high_mid": (2000, 6000),
+    "high": (6000, 16000),
+}
+
+
+def db(power, floor: float = EPS):
+    return 10 * np.log10(np.maximum(power, floor))
+
+
+# --- loudness: ITU-R BS.1770-4 / EBU Tech 3341, 3342 ---------------------------------------------
+
+
+def k_weighting(sr: int) -> np.ndarray:
+    """Second-order sections of the BS.1770 pre-filter and RLB filter for any sample rate."""
+    f0, gain, q = 1681.974450955533, 3.999843853973347, 0.7071752369554196
+    k = np.tan(np.pi * f0 / sr)
+    vh = 10 ** (gain / 20)
+    vb = vh**0.4996667741545416
+    a0 = 1 + k / q + k * k
+    shelf = [
+        (vh + vb * k / q + k * k) / a0,
+        2 * (k * k - vh) / a0,
+        (vh - vb * k / q + k * k) / a0,
+        1,
+        2 * (k * k - 1) / a0,
+        (1 - k / q + k * k) / a0,
+    ]
+    f0, q = 38.13547087602444, 0.5003270373238773
+    k = np.tan(np.pi * f0 / sr)
+    a0 = 1 + k / q + k * k
+    highpass = [1, -2, 1, 1, 2 * (k * k - 1) / a0, (1 - k / q + k * k) / a0]
+    return np.array([shelf, highpass])
+
+
+def block_power(audio: Audio, block: float, hop: float = 0.1) -> tuple[np.ndarray, np.ndarray]:
+    """K-weighted channel-summed power per block. Returns (block centre times, power)."""
+
+    def cumulative() -> np.ndarray:
+        x = audio.samples if audio.channels <= 2 else audio.samples[:2]
+        if audio.channels == 1:  # a mono file plays from both speakers
+            x = np.repeat(x, 2, axis=0)
+        y = signal.sosfilt(k_weighting(audio.sr), x.astype(np.float64), axis=1)
+        return np.concatenate([[0.0], np.cumsum((y**2).sum(axis=0))])
+
+    c = audio.memo("kcum", cumulative)
+    n, h = round(block * audio.sr), round(hop * audio.sr)
+    n = min(n, len(c) - 1)
+    starts = np.arange(0, len(c) - n, h)
+    return (starts + n / 2) / audio.sr, np.maximum((c[starts + n] - c[starts]) / n, 0)
+
+
+def lufs(power):
+    return -0.691 + db(power)
+
+
+def integrated_loudness(audio: Audio) -> float:
+    _, p = block_power(audio, 0.4)
+    p = p[lufs(p) > -70]
+    if len(p) == 0:
+        return float("-inf")
+    p = p[lufs(p) > lufs(p.mean()) - 10]
+    return float(lufs(p.mean()))
+
+
+def loudness_range(audio: Audio) -> float | None:
+    if audio.duration < 6:
+        return None
+    _, p = block_power(audio, 3.0)
+    p = p[lufs(p) > -70]
+    if len(p) == 0:
+        return None
+    level = lufs(p[lufs(p) > lufs(p.mean()) - 20])
+    return float(np.percentile(level, 95) - np.percentile(level, 10))
+
+
+def true_peak_db(audio: Audio) -> float:
+    """4x oversampled peak (BS.1770 Annex 2)."""
+
+    def compute() -> float:
+        peak = 0.0
+        step, pad = audio.sr * 20, 64
+        for i in range(0, audio.samples.shape[1], step):
+            chunk = audio.samples[:, max(0, i - pad) : i + step + pad]
+            peak = max(peak, float(np.abs(signal.resample_poly(chunk, 4, 1, axis=1)).max()))
+        return 20 * np.log10(max(peak, EPS))
+
+    return audio.memo("true_peak", compute)
+
+
+# --- defects ------------------------------------------------------------------------------------
+
+
+def clipped_runs(x: np.ndarray, sr: int, min_run: int = 3) -> list[tuple[int, int]]:
+    """Flat-topped runs near the local peak that are entered or left too steeply to be a smooth
+    crest. Works at any gain, so audio clipped first and attenuated later is still found."""
+    a = np.abs(x.astype(np.float64))
+    out = []
+    win = sr
+    for base in range(0, len(a), win):
+        seg = a[base : base + win]
+        peak = seg.max(initial=0)
+        if peak < 1e-3:
+            continue
+        eps = 2e-4 * peak + 3e-5
+        idx = np.flatnonzero(seg >= peak - eps)
+        for run in np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1):
+            n = len(run)
+            i, j = base + run[0], base + run[-1]
+            if n < min_run or i < 2 or j + 2 >= len(a) or np.sign(x[i]) != np.sign(x[j]):
+                continue
+            step = max(a[i] - a[i - 2], a[j] - a[j + 2])
+            if step > 3 * 4 * eps * (2 * n + 4) / n**2:
+                out.append((int(i), int(j) + 1))
+    return out
+
+
+def silent_gaps(x: np.ndarray, sr: int, min_s=0.01, max_s=2.0) -> list[tuple[float, float]]:
+    """Near-digital silence that starts and ends abruptly inside otherwise audible material."""
+    hop = max(1, sr // 1000)
+    n = len(x) // hop
+    level = db((x[: n * hop].astype(np.float64).reshape(n, hop) ** 2).mean(axis=1))
+    padded = np.concatenate([[False], level < -80, [False]])
+    edges = np.flatnonzero(np.diff(padded.astype(int))).reshape(-1, 2)
+    out = []
+    for i, j in edges:
+        if not min_s <= (j - i) * hop / sr <= max_s or i < 20 or j + 20 > n:
+            continue
+        # A release into silence is musical; a drop from full level within 3 ms is not.
+        before = level[max(0, i - 3) : i].max()
+        context = db(np.mean(10 ** (level[max(0, i - 50) : i] / 10)))
+        if before > -50 and before > context - 12:
+            out.append((i * hop / sr, j * hop / sr))
+    return out
+
+
+def clicks(x: np.ndarray, sr: int, ratio: float = 25.0) -> list[tuple[float, float]]:
+    """Isolated sample-level discontinuities: (time, ratio of the jump to surrounding activity)."""
+    d = np.abs(np.diff(x.astype(np.float64), 2))
+    w, guard = max(8, sr // 1000), 4
+    c = np.concatenate([[0.0], np.cumsum(d)])
+    i = np.arange(len(d))
+    lo, hi = np.maximum(i - guard, 0), np.minimum(i + guard + 1, len(d))
+    left = (c[lo] - c[np.maximum(lo - w, 0)]) / w
+    right = (c[np.minimum(hi + w, len(d))] - c[hi]) / w
+    around = np.maximum(left, right)
+    hit = np.flatnonzero((d > ratio * np.maximum(around, 1e-6)) & (d > 0.01))
+    out: list[tuple[float, float]] = []
+    for i in hit:
+        t = (i + 1) / sr
+        if not out or t - out[-1][0] > 0.005:
+            out.append((t, float(d[i] / max(around[i], 1e-6))))
+    return out
+
+
+def stutters(audio: Audio, threshold: float = 0.995) -> list[tuple[float, float, float]]:
+    """Waveform repeating itself exactly at one lag of 30 ms to 1 s: (start, end, lag).
+
+    Sustained tones also correlate with themselves, but at many lags; those are ignored.
+    """
+    sr = 8000
+    x = audio.mono(sr).astype(np.float64)
+    n, max_lag, min_lag = sr // 2, sr, int(0.03 * sr)
+    out: list[tuple[float, float, float]] = []
+    power = np.concatenate([[0], np.cumsum(x**2)])
+    for i in range(max_lag, len(x) - n, n // 2):
+        seg = x[i : i + n]
+        e = power[i + n] - power[i]
+        if e / n < 1e-6:
+            continue
+        past = x[i - max_lag : i + n - min_lag]
+        c = signal.correlate(past, seg, "valid", method="fft")
+        start = np.arange(len(c)) + i - max_lag
+        ncc = c / np.sqrt(np.maximum((power[start + n] - power[start]) * e, 1e-12))
+        k = int(ncc.argmax())
+        lag = (len(c) - 1 - k + min_lag) / sr
+        if ncc[k] > threshold and _single_lag(ncc, lag, len(c) - 1 + min_lag, sr):
+            t0, t1 = i / sr - lag, (i + n) / sr
+            if out and t0 <= out[-1][1]:
+                out[-1] = (out[-1][0], t1, out[-1][2])
+            else:
+                out.append((t0, t1, lag))
+    return out
+
+
+def _single_lag(ncc: np.ndarray, lag: float, last: int, sr: int) -> bool:
+    """True if every strong correlation peak is a multiple of `lag`."""
+    peaks = signal.find_peaks(ncc, height=0.9)[0]
+    ratio = (last - peaks) / sr / lag
+    return bool(np.all(np.abs(ratio - np.round(ratio)) * lag < 0.003) and np.all(ratio > 0.5))
+
+
+# --- spectrum -----------------------------------------------------------------------------------
+
+
+def spectrogram(audio: Audio, sr: int = 22050, n_fft: int = 2048, hop: int = 512):
+    """Mono power spectrogram: (freqs, times, power[f, t])."""
+
+    def compute():
+        y = audio.mono(sr)
+        if len(y) < n_fft:
+            y = np.pad(y, (0, n_fft - len(y)))
+        f, t, z = signal.stft(y, sr, nperseg=n_fft, noverlap=n_fft - hop, boundary="even")
+        return f, t, np.abs(z) ** 2
+
+    return audio.memo(("spec", sr, n_fft, hop), compute)
+
+
+def long_term_spectrum(audio: Audio):
+    def compute():
+        n = min(8192, audio.samples.shape[1])
+        f, p = signal.welch(audio.samples, audio.sr, nperseg=n, axis=1)
+        return f, p.mean(axis=0)
+
+    return audio.memo("ltas", compute)
+
+
+def band_shares(audio: Audio) -> dict[str, float]:
+    f, p = long_term_spectrum(audio)
+    energy = {n: float(p[(f >= lo) & (f < hi)].sum()) for n, (lo, hi) in BANDS.items()}
+    total = sum(energy.values()) or EPS
+    return {n: e / total for n, e in energy.items()}
+
+
+def spectral_tilt(audio: Audio) -> float | None:
+    """Slope of the long-term spectrum in dB/octave between 100 Hz and 10 kHz."""
+    f, p = long_term_spectrum(audio)
+    edges = np.geomspace(100, min(10000, audio.sr * 0.45), 21)
+    centres, level = [], []
+    for lo, hi in zip(edges[:-1], edges[1:], strict=True):
+        m = (f >= lo) & (f < hi)
+        if m.any():
+            centres.append(np.log2(np.sqrt(lo * hi)))
+            level.append(db(p[m].mean(), 1e-16))
+    if len(level) < 5 or max(level) < -120:
+        return None
+    return float(np.polyfit(centres, level, 1)[0])
+
+
+def bandwidth(audio: Audio) -> float | None:
+    """Highest frequency within 60 dB of the 1-4 kHz level."""
+    f, p = long_term_spectrum(audio)
+    ref = p[(f >= 1000) & (f < 4000)].mean() if audio.sr > 8000 else 0
+    if ref < 1e-14:
+        return None
+    level = db(signal.medfilt(p, 9) / ref)
+    above = np.flatnonzero(level > -60)
+    return float(f[above[-1]]) if len(above) else None
+
+
+def band_levels(audio: Audio, n_bands: int = 8, frame: float = 0.05):
+    """Log-spaced band levels in dB, one row per `frame` seconds. Returns (times, [t, band])."""
+    f, t, p = spectrogram(audio)
+    edges = np.geomspace(40, 10000, n_bands + 1)
+    m = np.stack(
+        [p[(f >= lo) & (f < hi)].sum(axis=0) for lo, hi in zip(edges[:-1], edges[1:], strict=True)],
+        axis=1,
+    )
+    step = max(1, round(frame / (t[1] - t[0]))) if len(t) > 1 else 1
+    n = len(t) // step
+    if n == 0:
+        return t[:1], db(m[:1], 1e-10)
+    return t[: n * step].reshape(n, step).mean(1), db(
+        m[: n * step].reshape(n, step, -1).mean(axis=1), 1e-10
+    )
+
+
+def step_change(level: np.ndarray, frames: int) -> np.ndarray:
+    """Mean of the `frames` rows after each boundary minus the `frames` rows before it."""
+    level = level if level.ndim == 2 else level[:, None]
+    n = len(level)
+    out = np.zeros_like(level)
+    if n < 2 * frames:
+        return out
+    c = np.concatenate([np.zeros((1, level.shape[1])), np.cumsum(level, axis=0)])
+    i = np.arange(frames, n - frames + 1)
+    out_i = (c[i + frames] - 2 * c[i] + c[i - frames]) / frames
+    out[i[i < n]] = out_i[i < n]
+    return out
