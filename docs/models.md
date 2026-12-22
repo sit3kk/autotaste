@@ -10,11 +10,12 @@ commercial use.
 | `laion_aesthetics` ([weights](https://huggingface.co/laion/music-aesthetics)) | `laion` | 16 kHz mono, 30 s | CC-BY-NC-SA-4.0 | 1.4 s |
 | `audiobox` ([paper](https://arxiv.org/abs/2502.05139), [weights](https://huggingface.co/facebook/audiobox-aesthetics)) | `audiobox` | 16 kHz mono, 10 s windows | CC-BY-4.0 | not measured |
 | `muq_eval` ([paper](https://arxiv.org/abs/2603.22677), [weights](https://huggingface.co/zhudi2825/MuQ-Eval-A1)) | `muq` | 24 kHz mono, 10 s windows | MIT head, CC-BY-NC-4.0 encoder | 7-15 s, 3 GB RAM |
-| `songeval` ([paper](https://arxiv.org/abs/2505.10793), [code](https://github.com/ASLP-lab/SongEval)) | `muq` | 24 kHz mono | CC-BY-NC-SA-4.0 | 10 s, 4.5 GB RAM |
+| `songeval` ([paper](https://arxiv.org/abs/2505.10793), [code](https://github.com/ASLP-lab/SongEval)) | `muq` | 24 kHz mono | CC-BY-NC-SA-4.0, CC-BY-NC-4.0 encoder | 10 s, 4.5 GB RAM |
 | `beat_this` backend ([code](https://github.com/CPJKU/beat_this)) | `beats` | 22.05 kHz mono | MIT | |
 | `critique` | none | 16 kHz mono | depends on the served model | |
 
-Times are from 4 shared CPU cores.
+Times are single measurements on 4 shared CPU cores. They and the comparison below have no raw data
+in this repository.
 
 Checked against the authors' code on the same clip:
 

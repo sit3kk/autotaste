@@ -43,21 +43,22 @@
           "detected": 1.0
         }
       ],
-      "direction_accuracy": 0.953125,
+      "direction_accuracy": 0.90625,
       "direction_ci95": [
-        0.921875,
-        0.984375
+        0.84375,
+        0.96875
       ],
       "monotonicity": 0.9685425456699069,
       "coverage": 1.0,
+      "n": 64,
       "by_style": {
         "acoustic_ballad": 1.0,
         "ambient": 1.0,
         "drum_and_bass": 1.0,
         "hip_hop": 1.0,
-        "house": 0.875,
-        "jazz_waltz": 0.875,
-        "rock": 0.875,
+        "house": 0.75,
+        "jazz_waltz": 0.75,
+        "rock": 0.75,
         "rubato_piano": 1.0
       },
       "group": "technical"
@@ -87,12 +88,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 1.0,
       "coverage": 1.0,
+      "n": 48,
       "by_style": {
         "acoustic_ballad": 1.0,
         "ambient": 1.0,
@@ -125,24 +124,25 @@
         },
         {
           "level": 12,
-          "median_change": 10.5,
+          "median_change": 10.0,
           "detected": 1.0
         }
       ],
-      "direction_accuracy": 0.96875,
+      "direction_accuracy": 0.9375,
       "direction_ci95": [
-        0.9375,
+        0.875,
         1.0
       ],
-      "monotonicity": 0.9661518890240073,
+      "monotonicity": 0.9653672438634787,
       "coverage": 1.0,
+      "n": 48,
       "by_style": {
         "acoustic_ballad": 1.0,
         "ambient": 1.0,
-        "drum_and_bass": 0.9166666666666666,
-        "hip_hop": 0.9166666666666666,
+        "drum_and_bass": 0.8333333333333334,
+        "hip_hop": 0.8333333333333334,
         "house": 1.0,
-        "jazz_waltz": 0.9166666666666666,
+        "jazz_waltz": 0.8333333333333334,
         "rock": 1.0,
         "rubato_piano": 1.0
       },
@@ -172,22 +172,23 @@
           "detected": 1.0
         }
       ],
-      "direction_accuracy": 0.875,
+      "direction_accuracy": 0.75,
       "direction_ci95": [
-        0.84375,
-        0.9166666666666666
+        0.6875,
+        0.8333333333333334
       ],
       "monotonicity": 0.8934088000879381,
       "coverage": 1.0,
+      "n": 48,
       "by_style": {
-        "acoustic_ballad": 0.8333333333333334,
-        "ambient": 0.8333333333333334,
+        "acoustic_ballad": 0.6666666666666666,
+        "ambient": 0.6666666666666666,
         "drum_and_bass": 1.0,
-        "hip_hop": 0.9166666666666666,
-        "house": 0.9166666666666666,
-        "jazz_waltz": 0.8333333333333334,
-        "rock": 0.8333333333333334,
-        "rubato_piano": 0.8333333333333334
+        "hip_hop": 0.8333333333333334,
+        "house": 0.8333333333333334,
+        "jazz_waltz": 0.6666666666666666,
+        "rock": 0.6666666666666666,
+        "rubato_piano": 0.6666666666666666
       },
       "group": "technical"
     },
@@ -216,12 +217,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9668409359087137,
       "coverage": 1.0,
+      "n": 48,
       "by_style": {
         "acoustic_ballad": 1.0,
         "ambient": 1.0,
@@ -259,12 +258,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9195663791056062,
       "coverage": 1.0,
+      "n": 48,
       "by_style": {
         "acoustic_ballad": 1.0,
         "ambient": 1.0,
@@ -308,6 +305,7 @@
       ],
       "monotonicity": 0.882204229374118,
       "coverage": 1.0,
+      "n": 48,
       "by_style": {
         "acoustic_ballad": 1.0,
         "ambient": 1.0,
@@ -345,12 +343,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.7596372309216167,
       "coverage": 1.0,
+      "n": 48,
       "by_style": {
         "acoustic_ballad": 1.0,
         "ambient": 1.0,
@@ -388,12 +384,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.8898291578907482,
       "coverage": 1.0,
+      "n": 48,
       "by_style": {
         "acoustic_ballad": 1.0,
         "ambient": 1.0,
@@ -431,12 +425,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9485411074688009,
       "coverage": 1.0,
+      "n": 48,
       "by_style": {
         "acoustic_ballad": 1.0,
         "ambient": 1.0,
@@ -474,12 +466,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9759908501286699,
       "coverage": 1.0,
+      "n": 48,
       "by_style": {
         "acoustic_ballad": 1.0,
         "ambient": 1.0,
@@ -517,12 +507,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.908128986330661,
       "coverage": 1.0,
+      "n": 48,
       "by_style": {
         "acoustic_ballad": 1.0,
         "ambient": 1.0,
@@ -560,12 +548,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 1.0,
       "coverage": 1.0,
+      "n": 48,
       "by_style": {
         "acoustic_ballad": 1.0,
         "ambient": 1.0,
@@ -609,6 +595,7 @@
       ],
       "monotonicity": 0.5207826176858449,
       "coverage": 1.0,
+      "n": 48,
       "by_style": {
         "acoustic_ballad": 0.8333333333333334,
         "ambient": 0.5,
@@ -646,12 +633,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9188038862539432,
       "coverage": 1.0,
+      "n": 48,
       "by_style": {
         "acoustic_ballad": 1.0,
         "ambient": 1.0,
@@ -695,6 +680,7 @@
       ],
       "monotonicity": 0.9584387273611633,
       "coverage": 0.9444444444444444,
+      "n": 34,
       "by_style": {
         "acoustic_ballad": 1.0,
         "drum_and_bass": 0.8333333333333334,
@@ -730,12 +716,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9627861678627729,
       "coverage": 0.9166666666666666,
+      "n": 33,
       "by_style": {
         "acoustic_ballad": 1.0,
         "drum_and_bass": 1.0,
@@ -770,20 +754,21 @@
           "detected": 1.0
         }
       ],
-      "direction_accuracy": 0.8235294117647058,
+      "direction_accuracy": 0.6470588235294118,
       "direction_ci95": [
-        0.7714285714285715,
-        0.8787878787878788
+        0.5428571428571428,
+        0.7575757575757576
       ],
       "monotonicity": 0.7726804342042534,
       "coverage": 0.9444444444444444,
+      "n": 34,
       "by_style": {
-        "acoustic_ballad": 0.6666666666666666,
-        "drum_and_bass": 0.9,
-        "hip_hop": 0.9,
-        "house": 0.8333333333333334,
-        "jazz_waltz": 0.8333333333333334,
-        "rock": 0.8333333333333334
+        "acoustic_ballad": 0.3333333333333333,
+        "drum_and_bass": 0.8,
+        "hip_hop": 0.8,
+        "house": 0.6666666666666666,
+        "jazz_waltz": 0.6666666666666666,
+        "rock": 0.6666666666666666
       },
       "group": "musical"
     },
@@ -812,12 +797,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9763746171404236,
       "coverage": 1.0,
+      "n": 21,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "drum_and_bass>drum_and_bass": 1.0,
@@ -854,12 +837,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9763746171404236,
       "coverage": 1.0,
+      "n": 21,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "drum_and_bass>drum_and_bass": 1.0,
@@ -896,12 +877,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9763746171404236,
       "coverage": 1.0,
+      "n": 21,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "drum_and_bass>drum_and_bass": 1.0,
@@ -938,12 +917,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9763746171404236,
       "coverage": 1.0,
+      "n": 21,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "drum_and_bass>drum_and_bass": 1.0,
@@ -975,12 +952,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9649012813540153,
       "coverage": 0.42857142857142855,
+      "n": 6,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "drum_and_bass>drum_and_bass": 1.0,
@@ -1013,12 +988,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9641353680829162,
       "coverage": 1.0,
+      "n": 27,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "ambient>acoustic_ballad": 1.0,
@@ -1057,12 +1030,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9400319838808434,
       "coverage": 1.0,
+      "n": 27,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "ambient>acoustic_ballad": 1.0,
@@ -1090,20 +1061,21 @@
           "detected": null
         }
       ],
-      "direction_accuracy": 0.8888888888888888,
+      "direction_accuracy": 0.7777777777777778,
       "direction_ci95": [
-        0.7222222222222222,
+        0.4444444444444444,
         1.0
       ],
       "monotonicity": 0.767836045333487,
       "coverage": 1.0,
+      "n": 9,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "ambient>acoustic_ballad": 1.0,
         "drum_and_bass>drum_and_bass": 1.0,
         "hip_hop>hip_hop": 1.0,
-        "house>house": 0.5,
-        "jazz_waltz>jazz_waltz": 0.5,
+        "house>house": 0.0,
+        "jazz_waltz>jazz_waltz": 0.0,
         "rock>house": 1.0,
         "rock>rock": 1.0,
         "rubato_piano>ambient": 1.0
@@ -1131,6 +1103,7 @@
       ],
       "monotonicity": 0.7207181342073093,
       "coverage": 1.0,
+      "n": 9,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "ambient>acoustic_ballad": 0.0,
@@ -1165,6 +1138,7 @@
       ],
       "monotonicity": 0.7207181342073093,
       "coverage": 1.0,
+      "n": 9,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "ambient>acoustic_ballad": 0.0,
@@ -1203,12 +1177,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9761870601839528,
       "coverage": 1.0,
+      "n": 27,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "ambient>acoustic_ballad": 1.0,
@@ -1247,12 +1219,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9761870601839528,
       "coverage": 1.0,
+      "n": 27,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "ambient>acoustic_ballad": 1.0,
@@ -1281,12 +1251,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9299293969296926,
       "coverage": 1.0,
+      "n": 9,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "ambient>acoustic_ballad": 1.0,
@@ -1325,12 +1293,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9086975844181486,
       "coverage": 1.0,
+      "n": 27,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "ambient>acoustic_ballad": 1.0,
@@ -1369,12 +1335,10 @@
         }
       ],
       "direction_accuracy": 1.0,
-      "direction_ci95": [
-        1.0,
-        1.0
-      ],
+      "direction_ci95": null,
       "monotonicity": 0.9086975844181486,
       "coverage": 1.0,
+      "n": 27,
       "by_style": {
         "acoustic_ballad>acoustic_ballad": 1.0,
         "ambient>acoustic_ballad": 1.0,
@@ -1412,15 +1376,16 @@
           "detected": null
         }
       ],
-      "direction_accuracy": 0.9814814814814815,
+      "direction_accuracy": 0.9629629629629629,
       "direction_ci95": [
-        0.9444444444444444,
+        0.8888888888888888,
         1.0
       ],
       "monotonicity": 0.9391828529605939,
       "coverage": 1.0,
+      "n": 27,
       "by_style": {
-        "acoustic_ballad>acoustic_ballad": 0.8333333333333334,
+        "acoustic_ballad>acoustic_ballad": 0.6666666666666666,
         "ambient>acoustic_ballad": 1.0,
         "drum_and_bass>drum_and_bass": 1.0,
         "hip_hop>hip_hop": 1.0,
@@ -1456,15 +1421,16 @@
           "detected": null
         }
       ],
-      "direction_accuracy": 0.9814814814814815,
+      "direction_accuracy": 0.9629629629629629,
       "direction_ci95": [
-        0.9444444444444444,
+        0.8888888888888888,
         1.0
       ],
       "monotonicity": 0.9391828529605939,
       "coverage": 1.0,
+      "n": 27,
       "by_style": {
-        "acoustic_ballad>acoustic_ballad": 0.8333333333333334,
+        "acoustic_ballad>acoustic_ballad": 0.6666666666666666,
         "ambient>acoustic_ballad": 1.0,
         "drum_and_bass>drum_and_bass": 1.0,
         "hip_hop>hip_hop": 1.0,
@@ -1621,15 +1587,15 @@
   ],
   "preference_response": [],
   "seconds_per_audio_second": {
-    "defects": 0.005578846153846154,
-    "harmony": 0.023457898899365837,
-    "levels": 0.007890384615384615,
-    "rhythm": 0.06404719082543169,
-    "spectrum": 0.003626923076923077,
-    "stereo": 0.002419230769230769,
-    "structure": 0.0011865384615384615,
-    "transition@mix": 0.039191174983355385,
-    "transition@tracks": 0.015948101265822787
+    "defects": 0.006644230769230769,
+    "harmony": 0.029905957156015094,
+    "levels": 0.009892307692307692,
+    "rhythm": 0.0821210988798764,
+    "spectrum": 0.004401923076923078,
+    "stereo": 0.0028615384615384614,
+    "structure": 0.0013884615384615385,
+    "transition@mix": 0.061078860759493675,
+    "transition@tracks": 0.0322
   },
   "repeatability": {
     "defects": 0.0,

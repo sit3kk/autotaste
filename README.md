@@ -8,7 +8,8 @@ score.
 
 ## Install
 
-Python 3.11 or newer, Linux or macOS (Intel and Apple Silicon).
+Python 3.11 or newer. Tested on Linux and on macOS with Apple Silicon. `tunejury` and `models` need
+PyTorch 2.6, which has no build for Intel Macs.
 
 ```bash
 git clone https://github.com/sit3kk/autotaste && cd autotaste
@@ -63,9 +64,9 @@ for f in report.findings:
 ## What to trust
 
 **Signal and transition metrics** were tested on synthetic audio with known faults (976 runs). The metric
-moved in the expected direction in 95-100 % of cases for clipping, dropouts, clicks, level jumps,
-timing and tempo, beat offset, key distance and gaps. Weaker: repeated buffers 88 %, two bass lines
-89 %, shuffled segments 82 %. Beat offset in a mix is measured with a median error of 0.6 ms.
+moved in the expected direction in 90-100 % of cases for clipping, dropouts, clicks, level jumps,
+timing and tempo, beat offset, key distance and gaps. Weaker: two bass lines 78-89 %, repeated
+buffers 75 %, shuffled segments 65 %. Beat offset in a mix is measured with a median error of 0.6 ms.
 
 **Preference models** are weak predictors. On 240 real listener choices from Music Arena, TuneJury
 matched the listener in 58 % of pairs (95 % CI 51-64 %, chance is 50 %). Choosing the louder track

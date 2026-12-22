@@ -8,47 +8,49 @@ Three separate questions, with separate results:
 
 ## 1. Known faults
 
-Method: synthetic clips in eight styles and two seeds, and transitions in nine style pairs. Each fault
-is applied at several levels. The changed clip is compared with its unchanged version.
+Method: synthetic clips in eight styles and two seeds, and transitions in nine style pairs and one seed.
+Most faults are applied at several levels. The changed clip is compared with its unchanged version.
 
-- *Direction*: share of cases where the metric moves the expected way.
+- *Direction*: share of cases where the metric moves the expected way. No change counts as a miss.
 - *Coverage*: share of cases where the metric gives a value.
+- *Cases*: number of cases with a value.
 - *False positives*: share of harmless changes (gain, polarity, dither, trim, resampling, MP3) above the noise threshold.
+  Measured for clip metrics only.
   The threshold comes from half of the harmless changes and is tested on the other half.
 
-976 runs, beat_this backend, 12 minutes on 4 cores. Raw data: [validation.json](results/validation.json).
+976 runs, beat_this backend, about 12 minutes on 4 cores. Raw data: [validation.json](results/validation.json).
 
-| Fault | Metric | Direction | Coverage |
-|---|---|---|---|
-| Clipping | `clipped_samples_pct` | 0.95 | 1.00 |
-| Dropouts | `dropout_count` | 1.00 | 1.00 |
-| Clicks | `click_count` | 0.97 | 1.00 |
-| Repeated buffer | `stutter_count` | 0.88 | 1.00 |
-| Level jump | `max_level_jump_lu` | 1.00 | 1.00 |
-| Compression | `psr_db` | 1.00 | 1.00 |
-| White noise | `spectral_tilt_db_oct` | 0.96 | 1.00 |
-| Low-pass | `bandwidth_hz` | 1.00 | 1.00 |
-| Bass boost | `low_share` | 1.00 | 1.00 |
-| Inverted channel | `phase_correlation`, `mono_loss_db` | 1.00 | 1.00 |
-| Detuning | `tuning_cents` | 1.00 | 1.00 |
-| Layer in another key | `roughness` | 1.00 | 1.00 |
-| Layer in another key | `key_margin` (experimental) | 0.71 | 1.00 |
-| Loose timing | `timing_jitter_ms` | 0.97 | 0.94 |
-| Tempo drift | `tempo_variation_pct` | 1.00 | 0.92 |
-| Shuffled segments | `beat_break_count` | 0.82 | 0.94 |
+| Fault | Metric | Direction | Coverage | Cases |
+|---|---|---|---|---|
+| Clipping | `clipped_samples_pct` | 0.91 | 1.00 | 64 |
+| Dropouts | `dropout_count` | 1.00 | 1.00 | 48 |
+| Clicks | `click_count` | 0.94 | 1.00 | 48 |
+| Repeated buffer | `stutter_count` | 0.75 | 1.00 | 48 |
+| Level jump | `max_level_jump_lu` | 1.00 | 1.00 | 48 |
+| Compression | `psr_db` | 1.00 | 1.00 | 48 |
+| White noise | `spectral_tilt_db_oct` | 0.96 | 1.00 | 48 |
+| Low-pass | `bandwidth_hz` | 1.00 | 1.00 | 48 |
+| Bass boost | `low_share` | 1.00 | 1.00 | 48 |
+| Inverted channel | `phase_correlation`, `mono_loss_db` | 1.00 | 1.00 | 48 |
+| Detuning | `tuning_cents` | 1.00 | 1.00 | 48 |
+| Layer in another key | `roughness` | 1.00 | 1.00 | 48 |
+| Layer in another key | `key_margin` (experimental) | 0.71 | 1.00 | 48 |
+| Loose timing | `timing_jitter_ms` | 0.97 | 0.94 | 34 |
+| Tempo drift | `tempo_variation_pct` | 1.00 | 0.92 | 33 |
+| Shuffled segments | `beat_break_count` | 0.65 | 0.94 | 34 |
 
-| Transition fault | Metric | Direction | Coverage |
-|---|---|---|---|
-| Beats 20-100 ms apart | `beat_alignment_error_ms` | 1.00 | 1.00 |
-| Tempo 1-4 % apart | `tempo_mismatch_pct` | 1.00 | 1.00 |
-| Phrase 4-8 beats off | `phrase_alignment_error_beats` (needs tracks) | 1.00 | 0.43 |
-| Distant key | `harmonic_compatibility` | 1.00 | 1.00 |
-| Two bass lines | `bass_overlap_pct` (needs tracks) | 0.89 | 1.00 |
-| Two bass lines | `bass_buildup_db` | 0.89 | 1.00 |
-| Level mismatch | `loudness_step_lu` | 1.00 | 1.00 |
-| Hard cut | `changeover_s` (needs tracks) | 1.00 | 1.00 |
-| Gap | `cutoff_db` | 1.00 | 1.00 |
-| Gap | `energy_dip_lu` | 0.98 | 1.00 |
+| Transition fault | Metric | Direction | Coverage | Cases |
+|---|---|---|---|---|
+| Beats 20-100 ms apart | `beat_alignment_error_ms` | 1.00 | 1.00 | 21 |
+| Tempo 1-4 % apart | `tempo_mismatch_pct` | 1.00 | 1.00 | 21 |
+| Phrase 4-8 beats off | `phrase_alignment_error_beats` (needs tracks) | 1.00 | 0.43 | 6 |
+| Distant key | `harmonic_compatibility` | 1.00 | 1.00 | 27 |
+| Two bass lines | `bass_overlap_pct` (needs tracks) | 0.78 | 1.00 | 9 |
+| Two bass lines | `bass_buildup_db` | 0.89 | 1.00 | 9 |
+| Level mismatch | `loudness_step_lu` | 1.00 | 1.00 | 27 |
+| Hard cut | `changeover_s` (needs tracks) | 1.00 | 1.00 | 9 |
+| Gap | `cutoff_db` | 1.00 | 1.00 | 27 |
+| Gap | `energy_dip_lu` | 0.96 | 1.00 | 27 |
 
 Median error against the known value: beat offset 0.6 ms from the mix alone (P90 1.2 ms), tempo
 mismatch 0.003 percentage points, phrase offset 0.06 beats (9 cases).
@@ -60,8 +62,11 @@ Weak spots:
 
 - White noise is only separated from harmless changes at 10 dB SNR.
 - One clipped decibel is detected in 62 % of clips, one repeated buffer in 25 %.
-- `bass_overlap_pct` is right in half of the house and jazz cases; `bass_buildup_db` fails for ambient
-  into ballad.
+- `bass_overlap_pct` did not react in 2 of 9 pairs (house into house, jazz into jazz);
+  `bass_buildup_db` did not in one (ambient into ballad).
+- One click is detected in 75 % of clips. A click that coincides with a drum attack can be counted as
+  the attack.
+- Displayed tempo can be half or double the perceived one. Phrases are compared at the faster count.
 - `phrase_alignment_error_beats` gives no value when phrase boundaries are unclear.
 - The fallback `onset` beat backend can lock to the off-beat or to double tempo. Use `beats` for
   transitions.
@@ -93,7 +98,7 @@ Raw data: [music_arena.json](results/music_arena.json).
 - `laion_aesthetics`, `audiobox`, `muq_eval` and `songeval` were not evaluated on this data.
 
 In a separate check, white noise at 10 dB SNR raised the SongEval score from 2.66 to 3.90 and left
-MuQ-Eval unchanged, while TuneJury fell from 0.87 to 0.35 (one clip). LAION preferred a clipped clip to
+MuQ-Eval unchanged, while TuneJury fell from 0.87 to 0.35 (one clip, raw data not published). LAION preferred a clipped clip to
 the clean one. Do not use these models to find technical faults.
 
 ## Your own data
@@ -105,4 +110,4 @@ the clean one. Do not use these models to find technical faults.
 {"audio": "c.wav", "rating": 4.2, "genre": "jazz", "artist": "z", "track": "w"}
 ```
 
-`--split test` keeps items that share an artist or track in the same split.
+`--split test` keeps items that share an artist, track or audio file in the same split.
