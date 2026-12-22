@@ -167,6 +167,37 @@ def clicks(x: np.ndarray, sr: int, ratio: float = 25.0) -> list[tuple[float, flo
     return out
 
 
+def drum_attacks(
+    x: np.ndarray, sr: int, times: list[float], rise_db: float = 6.0, match: float = 0.8
+) -> np.ndarray:
+    """Which discontinuities start a drum hit: the level rises after them, or the sound recurs."""
+    guard, w, near, slack = 8, int(0.05 * sr), int(0.01 * sr), 5
+    pad = np.pad(x.astype(np.float32), w + guard + slack)
+    at = np.round(np.asarray(times) * sr).astype(int) + w + guard + slack
+    if not len(at):
+        return np.zeros(0, bool)
+
+    def windows(start: int, n: int) -> np.ndarray:
+        return pad[at[:, None] + start + np.arange(n)]
+
+    def level(y: np.ndarray) -> np.ndarray:
+        return db((y.astype(np.float64) ** 2).mean(axis=1), 1e-10)
+
+    def unit(y: np.ndarray) -> np.ndarray:
+        y = y - y.mean(axis=1, keepdims=True)
+        return y / (np.linalg.norm(y, axis=1, keepdims=True) + 1e-9)
+
+    out = level(windows(guard, near)) - level(windows(-guard - near, near)) > rise_db
+    after = unit(windows(guard, w))
+    for lag in range(-slack, slack + 1):
+        moved = unit(windows(guard + lag, w))
+        for i in range(0, len(at), 512):
+            r = np.abs(after[i : i + 512] @ moved.T)
+            r[np.arange(len(r)), i + np.arange(len(r))] = 0
+            out[i : i + 512] |= r.max(axis=1) > match
+    return out
+
+
 def stutters(audio: Audio, threshold: float = 0.995) -> list[tuple[float, float, float]]:
     """Waveform repeating itself exactly at one lag of 30 ms to 1 s: (start, end, lag).
 

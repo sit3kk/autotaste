@@ -60,6 +60,20 @@ def test_gap_and_click_are_located():
     assert at["click"] == pytest.approx(8, abs=0.05)
 
 
+def test_drum_attacks_are_not_clicks():
+    rng = np.random.default_rng(0)
+    t = np.arange(int(0.2 * SR)) / SR
+    hit = 0.8 * np.cos(2 * np.pi * 55 * t) * np.exp(-40 * t)  # starts at full level
+    x = 0.01 * np.convolve(rng.normal(size=8 * SR), np.hanning(64) / 32, "same")
+    for k in range(1, 15):
+        x[k * SR // 2 : k * SR // 2 + len(hit)] += hit
+    x[int(4.33 * SR)] += 0.5
+    r = Engine(["defects"], cache=False).analyze(Audio(np.stack([x, x]), SR))
+    assert r.metric("click_count") == 1
+    assert [f.start for f in r.findings if f.code == "click"] == pytest.approx([4.33], abs=0.01)
+    assert len(r.results[0].details["ignored_drum_attacks"]) == 14
+
+
 @pytest.mark.parametrize("style", ["house", "rock", "acoustic_ballad", "ambient"])
 def test_clean_audio_has_no_defects(style):
     r = Engine(["defects"], cache=False).analyze(fixture(style).audio)

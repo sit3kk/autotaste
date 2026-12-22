@@ -91,7 +91,7 @@ class Defects(Evaluator):
 
     info = EvaluatorInfo(
         name="defects",
-        version="1",
+        version="2",
         category="audio_quality",
         min_duration_s=0.2,
         metrics=[
@@ -107,6 +107,8 @@ class Defects(Evaluator):
             "filtering, leave no flat tops.",
             "Square-wave and chiptune material is flat-topped by design.",
             "Gated edits and glitch effects are reported as dropouts or stutters.",
+            "Discontinuities that start a drum hit are not counted as clicks but listed in "
+            "ignored_drum_attacks; a real click on a hit or in a repeated loop can be among them.",
         ],
     )
 
@@ -136,12 +138,17 @@ class Defects(Evaluator):
                 severity=Severity.ERROR,
             )
         inside = [
-            (t, r)
-            for t, r in dsp.clicks(mono, audio.sr)
+            t
+            for t, _ in dsp.clicks(mono, audio.sr)
             if not any(a - 0.005 <= t <= b + 0.005 for a, b in gaps)
         ]
+        drums = dsp.drum_attacks(mono, audio.sr, inside)
+        out.details["ignored_drum_attacks"] = [
+            round(t + audio.start, 3) for t, d in zip(inside, drums, strict=True) if d
+        ]
+        inside = [t for t, d in zip(inside, drums, strict=True) if not d]
         out.metric("click_count", len(inside))
-        for a, b, count in _merge([(t, t + 0.001) for t, _ in inside], 0.05):
+        for a, b, count in _merge([(t, t + 0.001) for t in inside], 0.05):
             out.finding("click", a, b, f"{count} waveform discontinuities", value=count)
         stuck = dsp.stutters(audio)
         out.metric("stutter_count", len(stuck))
