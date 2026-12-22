@@ -96,6 +96,8 @@ class Windows:
             found = phrase_phase(audio, t, n, b.downbeats)
             if found is None:
                 raise ValueError(f"phrase windows need at least {3 * n + 1} beats")
+            if found[1] < 0.2:
+                raise ValueError("no clear phrase boundaries; use beat windows instead")
             first = found[0]
         step = int(self.hop or n)
         return [(float(t[i]), float(t[i + n])) for i in range(first, len(t) - n, step)]

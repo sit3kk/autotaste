@@ -221,8 +221,8 @@ class Transition(Evaluator):
         limitations=[
             "Without source tracks, beat alignment is extrapolated from the audio on each side and "
             "needs a constant tempo there; phrase alignment is not estimated.",
-            "The librosa backend can lock to the off-beat; the `beats` extra adds beat_this.",
-            "Phrase starts are inferred from acoustic change; low contrast means low confidence.",
+            "The onset backend can lock to the off-beat; the `beats` extra adds beat_this.",
+            "Phrase starts are inferred from acoustic change; unclear ones give no value.",
             "Overlap measurements assume the given track placement is correct; check "
             "details.reference_fit.",
             "Cuts, tempo changes and key clashes can be intended.",
@@ -231,6 +231,7 @@ class Transition(Evaluator):
     defaults = {
         "phrase_beats": 16,
         "min_clarity": 0.35,
+        "min_phrase_contrast": 0.2,
         "step_db": 9.0,
         "dip_lu": 6.0,
         "beat_error_ms": 40.0,
@@ -475,10 +476,13 @@ class Transition(Evaluator):
             edge = 0 if t < ma[0] else -1
             index = (0 if edge == 0 else len(ma) - 1) + (t - ma[edge]) * bpm[0] / 60
         d = float(index - found[0][0]) % length
+        contrast = min(found[0][1], found[1][1])
+        clear = contrast >= self.params["min_phrase_contrast"]
         out.metric(
             "phrase_alignment_error_beats",
-            min(d, length - d),
-            confidence=clarity * min(found[0][1], found[1][1]),
+            min(d, length - d) if clear else None,
+            confidence=clarity * contrast,
+            reason="no clear phrase boundaries in one of the tracks",
         )
 
     def _overlap(self, audio, start, end, pa, pb, out):
