@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>{{ title }}</title><style>{% include "style.css" %}</style></head><body><main>
+<h1>{{ title }}</h1>
+<p class="soft">autotaste {{ views[0].report.autotaste_version }}. Metrics are listed separately; there is no overall score unless a profile defines one.</p>
+
+{% if comparison %}
+<h2>Comparison</h2><section class="scroll"><table>
+<tr><th>Metric</th><th>Kind</th><th>Direction</th>{% for n in names %}<th class="n">{{ n }}</th>{% endfor %}</tr>
+{% for r in comparison %}<tr><td><code>{{ r.name }}</code> <span class="soft">{{ r.unit }}</span></td><td>{{ r.kind }}</td><td class="soft">{{ r.direction|replace("_", " ") }}</td>{% for v in r["values"] %}<td class="n">{{ v|num }}</td>{% endfor %}</tr>
+{% endfor %}</table></section>
+{% endif %}
+{% if disagreement %}
+<h2>Model disagreement</h2><section class="scroll"><table>
+<tr><th>Model metric</th><th>Model metric</th><th class="n">File pairs</th><th class="n">Ranked in opposite order</th></tr>
+{% for r in disagreement %}<tr><td><code>{{ r.a }}</code></td><td><code>{{ r.b }}</code></td><td class="n">{{ r.pairs }}</td><td class="n">{{ r.opposite }}</td></tr>{% endfor %}
+</table></section>
+{% endif %}
+
+{% for v in views %}{% set r = v.report %}
+<h2>{{ names[loop.index0] }}</h2>
+<p class="soft">{{ r.duration|clock }}, {{ r.sample_rate }} Hz, {{ r.channels }} ch. Profile {{ r.profile }}{% if r.genre %}, genre {{ r.genre }}{% endif %}, windows {{ r.windows }}, seed {{ r.seed }}, {{ r.environment.device }}, {{ "%.1f"|format(v.seconds) }} s of compute.</p>
+
+<section>
+{% if v.wave %}
+<div class="track"><div class="label"><span>Waveform</span><span>{% if v.findings %}<span class="dot error"></span>error <span class="dot warning"></span>warning <span class="dot info"></span>info{% endif %}</span></div>
+<svg viewBox="0 0 {{ W }} {{ H }}" preserveAspectRatio="none">{{ v.wave }}{% for f in v.findings %}<rect class="span {{ f.f.severity.value }}" x="{{ "%.1f"|format(f.x) }}" y="0" width="{{ "%.1f"|format(f.w) }}" height="{{ H }}"><title>{{ f.f.code }} {{ f.f.start|clock }}: {{ f.f.message }}</title></rect>{% endfor %}</svg></div>
+<div class="track"><div class="label"><span>Spectrogram, 40 Hz to 10 kHz (log), 70 dB range</span></div><img src="{{ v.spec }}" alt="Spectrogram"></div>
+<svg viewBox="0 0 {{ W }} 16" style="display:block;width:100%">{% for t, x in v.ticks %}<text x="{{ x }}" y="12" font-size="11" fill="currentColor" opacity=".6">{{ (t // 60)|int }}:{{ "%02d"|format((t % 60)|int) }}</text>{% endfor %}</svg>
+{% else %}<p class="soft">The audio file is missing or has changed, so it is not drawn.</p>{% endif %}
+{% for c in v.curves %}
+<div class="track"><div class="label"><span>{{ c.name|replace("_", " ") }} ({{ c.unit }})</span><span class="read" data-unit="{{ c.unit }}">{{ c.lo|num }} to {{ c.hi|num }}</span></div>
+<svg class="curve" viewBox="0 0 {{ W }} {{ H }}" preserveAspectRatio="none" data-duration="{{ r.duration }}" data-points='{{ c.points|tojson }}'><path class="line" d="{{ c.path }}"/><line class="cursor" y1="0" y2="{{ H }}"/></svg></div>
+{% endfor %}
+</section>
+
+{% if r.profile_checks %}
+<h3>Profile ranges</h3><section class="scroll"><table><tr><th>Metric</th><th class="n">Value</th><th class="n">Min</th><th class="n">Max</th><th>Result</th></tr>
+{% for c in r.profile_checks %}<tr><td><code>{{ c.metric }}</code></td><td class="n">{{ c.value|num }}</td><td class="n">{{ c.min|num }}</td><td class="n">{{ c.max|num }}</td><td>{% if c.inside %}inside{% else %}<span class="dot {{ "error" if c.kind.value == "technical" else "warning" }}"></span>outside{% endif %}</td></tr>{% endfor %}
+</table></section>{% endif %}
+{% if r.composite %}
+<h3>Composite score (user-defined)</h3><section><p>{{ r.composite.value|num }}{% if r.composite.missing %} – not computed, missing {{ r.composite.missing|join(", ") }}{% endif %}</p>
+<p class="soft">{% for k, w in r.composite.weights.items() %}{{ k }}: weight {{ w }}, {{ r.composite.ranges[k][0] }} maps to 0 and {{ r.composite.ranges[k][1] }} to 1{{ "; " if not loop.last }}{% endfor %}</p></section>{% endif %}
+
+{% if v.findings %}
+<h3>Findings</h3><section class="scroll"><table><tr><th>Time</th><th>Finding</th><th>Kind</th><th>Listen</th></tr>
+{% for f in v.findings %}<tr><td>{{ f.f.start|clock }}–{{ f.f.end|clock }}</td><td><span class="dot {{ f.f.severity.value }}"></span>{{ f.f.severity.value }}: {{ f.f.message }} <code class="soft">{{ f.f.evaluator }}/{{ f.f.code }}</code></td><td>{{ f.f.kind.value }}</td><td>{% if f.clip %}<audio controls preload="none" src="{{ f.clip }}"></audio>{% endif %}</td></tr>{% endfor %}
+</table></section>{% endif %}
+
+<h3>Metrics</h3><section class="scroll"><table><tr><th>Metric</th><th class="n">Value</th><th>Kind</th><th>Direction</th><th class="n">Confidence</th><th>Meaning</th></tr>
+{% for x in v.results %}<tr><td colspan="6"><b>{{ x.evaluator }}</b> <span class="soft">v{{ x.version }}, {{ "%.2f"|format(x.seconds) }} s{% if x.cached %} (cached){% endif %}{% if x.message %}, {{ x.status }}: {{ x.message }}{% endif %}</span></td></tr>
+{% for k, m in x.metrics.items() %}<tr><td><code>{{ k }}</code></td><td class="n">{% if m.value is none %}–{% else %}{{ m.value|num }} <span class="soft">{{ m.unit }}</span>{% endif %}</td><td>{{ m.kind.value }}</td><td class="soft">{{ m.direction.value|replace("_", " ") }}</td><td class="n">{{ m.confidence|num }}</td><td class="soft">{{ m.reason or (v.specs[k].description if k in v.specs) }}</td></tr>{% endfor %}{% endfor %}
+</table></section>
+<details><summary>Known limitations</summary><ul>{% for x in v.results if x.evaluator in v.info %}{% for l in v.info[x.evaluator].limitations %}<li><b>{{ x.evaluator }}</b>: {{ l }}</li>{% endfor %}{% endfor %}</ul></details>
+{% endfor %}
+</main><script>
+for (const svg of document.querySelectorAll("svg.curve")) {
+  const pts = JSON.parse(svg.dataset.points), dur = +svg.dataset.duration;
+  const read = svg.parentElement.querySelector(".read"), rest = read.textContent, line = svg.querySelector(".cursor");
+  svg.onpointermove = e => {
+    const box = svg.getBoundingClientRect(), t = (e.clientX - box.left) / box.width * dur;
+    const p = pts.reduce((a, b) => Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a);
+    line.setAttribute("x1", p[0] / dur * {{ W }}); line.setAttribute("x2", p[0] / dur * {{ W }});
+    line.style.visibility = "visible";
+    read.textContent = p[0].toFixed(2) + " s: " + (p[1] === null ? "undefined" : p[1] + " " + read.dataset.unit);
+  };
+  svg.onpointerleave = () => { line.style.visibility = "hidden"; read.textContent = rest; };
+}
+</script></body></html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>{{ title }}</title><style>{% include "style.css" %}</style></head><body><main>
+<h1>{{ title }}</h1>
+{% macro ci(x) %}{% if x %}<span class="soft">[{{ "%.2f"|format(x[0]) }}, {{ "%.2f"|format(x[1]) }}]</span>{% endif %}{% endmacro %}
+{% if data.sensitivity is defined %}
+<p class="soft">autotaste {{ data.autotaste_version }}, {{ data.runs }} runs, beat backend {{ data.beat_backend }}, styles: {{ data.styles|join(", ") }}. Synthetic audio only.</p>
+<h2>Response to known modifications</h2><section class="scroll"><table>
+<tr><th>Modification</th><th>Metric</th><th class="n">Correct direction</th><th class="n">Monotonicity</th><th class="n">Coverage</th><th>Detected per level</th><th>Weakest style</th></tr>
+{% for r in data.sensitivity %}<tr><td>{{ r.mutation }} <span class="soft">{{ r.unit }}</span></td><td><code>{{ r.metric }}</code> {{ r.expected }}</td><td class="n">{{ "%.2f"|format(r.direction_accuracy) }} {{ ci(r.direction_ci95) }}</td><td class="n">{{ r.monotonicity|num }}</td><td class="n">{{ "%.0f"|format(100 * r.coverage) }}%</td><td>{% for l in r.levels %}{{ l.level|num }}: {{ l.detected|num }}{{ ", " if not loop.last }}{% endfor %}</td><td>{% set w = r.by_style|dictsort(by="value")|first %}{{ w[0] }} {{ "%.2f"|format(w[1]) }}</td></tr>
+{% endfor %}</table></section>
+{% if data.ground_truth_error %}<h2>Error against ground truth</h2><section class="scroll"><table><tr><th>Metric</th><th class="n">n</th><th class="n">Median error</th><th class="n">P90 error</th></tr>
+{% for r in data.ground_truth_error %}<tr><td><code>{{ r.metric }}</code></td><td class="n">{{ r.n }}</td><td class="n">{{ r.median_abs_error|num }}</td><td class="n">{{ r.p90_abs_error|num }}</td></tr>{% endfor %}</table></section>{% endif %}
+{% if data.neutral %}<h2>False positives under neutral edits</h2><section class="scroll"><table><tr><th>Metric</th><th class="n">Noise threshold</th><th class="n">False-positive rate</th><th class="n">n</th></tr>
+{% for r in data.neutral %}<tr><td><code>{{ r.metric }}</code></td><td class="n">{{ r.noise_threshold|num }}</td><td class="n">{{ r.false_positive_rate|num }}</td><td class="n">{{ r.n_test }}</td></tr>{% endfor %}</table></section>{% endif %}
+{% if data.preference_response %}<h2>Preference models: how often the original scores higher</h2><p class="soft">Not a correctness test. 0.5 means the model does not react.</p><section class="scroll"><table><tr><th>Metric</th><th>Modification</th><th class="n">Original preferred</th></tr>
+{% for r in data.preference_response %}<tr><td><code>{{ r.metric }}</code></td><td>{{ r.mutation }}</td><td class="n">{{ "%.2f"|format(r.prefers_original) }} {{ ci(r.ci95) }}</td></tr>{% endfor %}</table></section>{% endif %}
+{% else %}
+<p class="soft">autotaste {{ data.autotaste_version }}, {{ data.dataset }}, {{ data["items"] }} items, split {{ data.split }}.</p>
+<h2>Agreement with human ratings</h2><section class="scroll"><table>
+<tr><th>Metric</th><th>Kind</th><th class="n">Pairs</th><th class="n">Pairwise accuracy</th><th class="n">Rated</th><th class="n">Spearman</th></tr>
+{% for r in data.metrics %}<tr><td><code>{{ r.metric }}</code></td><td>{{ r.kind }}</td><td class="n">{{ r.n_pairs|default("–") }}</td><td class="n">{% if r.pairwise_accuracy is defined and r.pairwise_accuracy is not none %}{{ "%.2f"|format(r.pairwise_accuracy) }} {{ ci(r.pairwise_ci95) }}{% else %}–{% endif %}</td><td class="n">{{ r.n_rated|default("–") }}</td><td class="n">{% if r.spearman is defined and r.spearman is not none %}{{ "%.2f"|format(r.spearman) }} {{ ci(r.spearman_ci95) }}{% else %}–{% endif %}</td></tr>
+{% endfor %}</table></section>
+{% if data.inter_rater %}<h2>Inter-rater agreement (Krippendorff's alpha)</h2><section><table>{% for k, v in data.inter_rater.items() %}<tr><td>{{ k }}</td><td class="n">{{ v|num }}</td></tr>{% endfor %}</table></section>{% endif %}
+{% endif %}
+</main></body></html>
