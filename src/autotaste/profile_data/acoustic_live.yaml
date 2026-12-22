@@ -1,0 +1,9 @@
+name: acoustic_live
+description: Acoustic, classical and live recordings. Tempo, dynamics and structure are not judged.
+ranges:
+  true_peak_dbtp: {max: 0.0}
+  clipped_samples_pct: {max: 0.001}
+  dropout_count: {max: 0}
+  psr_db: {min: 9}
+params:
+  levels: {jump_lu: 15}

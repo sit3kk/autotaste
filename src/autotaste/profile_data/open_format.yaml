@@ -1,0 +1,8 @@
+name: open_format
+description: Cross-genre mixing with cuts and tempo changes. Beat and key relations are not judged.
+ranges:
+  true_peak_dbtp: {max: 0.0}
+  clipped_samples_pct: {max: 0.001}
+  dropout_count: {max: 0}
+  click_count: {max: 0}
+  loudness_step_lu: {min: -3, max: 3}

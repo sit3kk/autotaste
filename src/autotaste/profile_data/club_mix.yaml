@@ -1,0 +1,14 @@
+name: club_mix
+description: Continuous beat-matched mixing of steady-tempo music. Starting values, not calibrated.
+ranges:
+  true_peak_dbtp: {max: 0.0}
+  clipped_samples_pct: {max: 0.001}
+  dropout_count: {max: 0}
+  click_count: {max: 0}
+  low_phase_correlation: {min: 0.5}
+  tempo_mismatch_pct: {max: 0.5}
+  beat_alignment_error_ms: {max: 30}
+  phrase_alignment_error_beats: {max: 1}
+  bass_overlap_pct: {max: 30}
+  energy_dip_lu: {max: 4}
+  cutoff_db: {max: 15}

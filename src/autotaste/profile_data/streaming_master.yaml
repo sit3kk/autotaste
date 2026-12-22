@@ -1,0 +1,8 @@
+name: streaming_master
+description: Delivery checks for a finished master. Peak limit follows common platform guidance.
+ranges:
+  true_peak_dbtp: {max: -1.0}
+  clipped_samples_pct: {max: 0.001}
+  dropout_count: {max: 0}
+  click_count: {max: 0}
+  mono_loss_db: {max: 3.5}
