@@ -30,7 +30,7 @@ Profile = Annotated[str | None, typer.Option(help="Built-in profile or YAML file
 Config = Annotated[Path | None, typer.Option(help="YAML with engine settings")]
 Device = Annotated[str | None, typer.Option(help="auto, cpu, cuda or mps")]
 Seed = Annotated[int | None, typer.Option()]
-Beats = Annotated[str | None, typer.Option("--beats", help="auto, beat_this or librosa")]
+Beats = Annotated[str | None, typer.Option("--beats", help="auto, beat_this or onset")]
 NoCache = Annotated[bool, typer.Option("--no-cache")]
 Html = Annotated[Path | None, typer.Option("--html", help="Write an HTML report")]
 Out = Annotated[Path | None, typer.Option("--out", "-o", help="Write JSON")]

@@ -79,7 +79,7 @@ def test_bad_windows(text):
 
 def test_beat_windows_follow_the_beat():
     fx = fixture("house")
-    r = Engine(["levels"], cache=False, beat_backend="librosa").analyze(fx.audio, "beats:8")
+    r = Engine(["levels"], cache=False, beat_backend="onset").analyze(fx.audio, "beats:8")
     spans = [x.end - x.start for x in r.results[1:]]
     assert spans and np.allclose(spans, 8 * 60 / fx.bpm, atol=0.05)
 

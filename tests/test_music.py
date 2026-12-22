@@ -24,12 +24,12 @@ def test_tempo_ratio_ignores_octaves(a, b, ratio):
 @pytest.mark.parametrize("style", ["house", "hip_hop", "rock"])
 def test_tempo(style):
     fx = fixture(style)
-    r = Engine(["rhythm"], cache=False, beat_backend="librosa").analyze(fx.audio)
+    r = Engine(["rhythm"], cache=False, beat_backend="onset").analyze(fx.audio)
     assert B.tempo_ratio(r.metric("tempo_bpm"), fx.bpm) == pytest.approx(1, abs=0.02)
 
 
 def test_beatless_music_gets_no_tempo():
-    r = Engine(["rhythm"], cache=False, beat_backend="librosa").analyze(fixture("ambient").audio)
+    r = Engine(["rhythm"], cache=False, beat_backend="onset").analyze(fixture("ambient").audio)
     m = r.metric_value("tempo_bpm")
     assert m.value is None and m.reason
 

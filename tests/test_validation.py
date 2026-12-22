@@ -18,7 +18,7 @@ STRONG = [
 @pytest.mark.parametrize("mutation,metric,sign", STRONG)
 def test_strongest_level_moves_the_metric(mutation, metric, sign):
     fx, m = fixture("rock", seconds=26.0), MUTATIONS[mutation]
-    e = Engine([owner(metric)], cache=False, beat_backend="librosa")
+    e = Engine([owner(metric)], cache=False, beat_backend="onset")
     before = e.analyze(fx.audio).metric(metric)
     after = e.analyze(m(fx, m.levels[-1])).metric(metric)
     assert sign * (after - before) > 0
@@ -31,7 +31,7 @@ def test_mutations_are_reproducible():
 
 
 def test_validation_summary():
-    r = validate(1, "librosa", styles=["ambient"], suites=("clip",))
+    r = validate(1, "onset", styles=["ambient"], suites=("clip",))
     assert r["styles"] == ["ambient"] and r["runs"] > 10
     clip = next(x for x in r["sensitivity"] if x["metric"] == "clipped_samples_pct")
     assert clip["direction_accuracy"] == 1 and clip["coverage"] == 1

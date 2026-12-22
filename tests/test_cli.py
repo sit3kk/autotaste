@@ -99,7 +99,7 @@ def test_transition_command(mix, tmp_path):
             "--b-at",
             f"{mix.b_mix_time}:0",
             "--beats",
-            "librosa",
+            "onset",
             "--json",
         )
     )

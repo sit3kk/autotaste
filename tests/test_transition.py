@@ -11,9 +11,7 @@ def run(mix, tracks=True):
     if tracks:
         ctx.track_a = Placement(mix.a.audio)
         ctx.track_b = Placement(mix.b.audio, mix_time=mix.b_mix_time)
-    return Engine(["transition"], cache=False, beat_backend="librosa").analyze(
-        mix.audio, context=ctx
-    )
+    return Engine(["transition"], cache=False, beat_backend="onset").analyze(mix.audio, context=ctx)
 
 
 def test_beat_offset(mix):
@@ -44,7 +42,7 @@ def test_wrong_track_is_flagged(mix):
         track_a=Placement(other.audio),
         track_b=Placement(other.audio, mix_time=mix.b_mix_time),
     )
-    r = Engine(["transition"], cache=False, beat_backend="librosa").analyze(mix.audio, context=ctx)
+    r = Engine(["transition"], cache=False, beat_backend="onset").analyze(mix.audio, context=ctx)
     assert "reference_mismatch" in {f.code for f in r.findings}
 
 

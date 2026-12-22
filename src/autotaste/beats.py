@@ -85,10 +85,48 @@ def _beat_this(device: str):
 
 def resolve_backend(name: str) -> str:
     if name == "auto":
-        return "beat_this" if find_spec("beat_this") else "librosa"
-    if name not in ("beat_this", "librosa"):
+        return "beat_this" if find_spec("beat_this") else "onset"
+    if name not in ("beat_this", "onset"):
         raise ValueError(f"unknown beat backend {name!r}")
     return name
+
+
+def dp_beats(env: np.ndarray, start_bpm: float = 120, tightness: float = 400) -> np.ndarray:
+    """Beat frames by dynamic programming (Ellis, 2007).
+
+    Not librosa.beat.beat_track: it crashes in numba 0.67 and 0.68.
+    """
+    n = len(env)
+    x = env - env.mean()
+    ac = np.fft.irfft(np.abs(np.fft.rfft(x, 2 * n)) ** 2)[:n] / np.arange(n, 0, -1)
+    lags = np.arange(int(60 * FPS / 240), min(int(60 * FPS / 40) + 1, n // 4))
+    if len(lags) < 3:
+        return np.array([])
+    # A beat also repeats at two and four times its period; a syncopation does not.
+    comb = ac[lags] + ac[2 * lags] + ac[4 * lags]
+    score = comb * np.exp(-0.5 * np.log2(60 * FPS / lags / start_bpm) ** 2)
+    period = float(lags[score.argmax()])
+
+    k = np.arange(-int(period), int(period) + 1)
+    local = np.convolve(env / (env.std() + 1e-9), np.exp(-0.5 * (k * 32 / period) ** 2), "same")
+    gaps = np.arange(int(round(2 * period)), int(round(period / 2)) - 1, -1)
+    cost = -tightness * np.log(gaps / period) ** 2
+    total, back = local.copy(), np.full(n, -1)
+    for i in range(gaps[-1], n):
+        past = i - gaps
+        ok = past >= 0
+        v = total[past[ok]] + cost[ok]
+        j = int(v.argmax())
+        total[i], back[i] = local[i] + v[j], past[ok][j]
+    peaks = np.flatnonzero((total[1:-1] > total[:-2]) & (total[1:-1] >= total[2:])) + 1
+    if not len(peaks):
+        return np.array([])
+    i = int(peaks[total[peaks] >= 0.5 * np.median(total[peaks])][-1])
+    beats = []
+    while i >= 0:
+        beats.append(i)
+        i = int(back[i])
+    return np.array(beats[::-1])
 
 
 def track_beats(audio: Audio, backend: str = "auto", device: str = "cpu") -> Beats:
@@ -102,11 +140,7 @@ def track_beats(audio: Audio, backend: str = "auto", device: str = "cpu") -> Bea
             return Beats(fill_missing(np.asarray(beats)), np.asarray(downs), clarity, backend)
         if env.max() < 1e-3:
             return Beats(np.array([]), None, clarity, backend)
-        # float32: librosa 1.0.1 with numba 0.68 segfaults on a float64 envelope.
-        _, frames = librosa.beat.beat_track(
-            onset_envelope=env.astype(np.float32), sr=SR, hop_length=HOP, trim=False
-        )
-        return Beats(np.asarray(frames) / FPS, None, clarity, backend)
+        return Beats(dp_beats(env) / FPS, None, clarity, backend)
 
     return audio.memo(("beats", backend), compute)
 

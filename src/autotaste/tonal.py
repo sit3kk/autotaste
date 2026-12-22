@@ -36,9 +36,22 @@ def tuning_cents(audio: Audio) -> float:
     """Offset from A440 equal temperament in cents, within [-50, 50)."""
 
     def compute() -> float:
-        y = audio.mono(SR)
-        y = y[: SR * 60]
-        return 100 * float(librosa.estimate_tuning(y=y, sr=SR, n_fft=8192, resolution=0.02))
+        _, f, frames = magnitude_frames(audio)
+        cents, weights = [], []
+        for frame in frames[:240]:
+            m = np.log(frame + 1e-12)
+            i = np.flatnonzero((m[1:-1] > m[:-2]) & (m[1:-1] >= m[2:])) + 1
+            i = i[(f[i] > 150) & (f[i] < 4000) & (frame[i] > 0.1 * frame.max())]
+            a, b, c = m[i - 1], m[i], m[i + 1]
+            peak = (i + 0.5 * (a - c) / (a - 2 * b + c)) * f[1]
+            cents.append(1200 * np.log2(peak / 440))
+            weights.append(np.sqrt(frame[i]))
+        cents, weights = np.concatenate(cents), np.concatenate(weights)
+        if not weights.sum():
+            return 0.0
+        hist, edges = np.histogram((cents + 50.5) % 100 - 50.5, 100, (-50.5, 49.5), weights=weights)
+        smooth = sum(w * np.roll(hist, k) for k, w in ((-2, 1), (-1, 2), (0, 3), (1, 2), (2, 1)))
+        return float(edges[smooth.argmax()] + 0.5)
 
     return audio.memo("tuning", compute)
 
@@ -99,16 +112,31 @@ def compatibility(a: Key, b: Key) -> float | None:
     return float((np.corrcoef(a.strengths, b.strengths)[0, 1] + 1) / 2)
 
 
+def _viterbi(logp: np.ndarray, stay: float) -> np.ndarray:
+    """Best state path when every change of state is equally likely."""
+    n, states = logp.shape
+    keep, move = np.log(stay), np.log((1 - stay) / (states - 1))
+    back = np.zeros((n, states), int)
+    v = logp[0]
+    for t in range(1, n):
+        best = int(v.argmax())
+        jump = v[best] + move > v + keep
+        back[t] = np.where(jump, best, np.arange(states))
+        v = np.where(jump, v[best] + move, v + keep) + logp[t]
+    path = np.empty(n, int)
+    path[-1] = v.argmax()
+    for t in range(n - 1, 0, -1):
+        path[t - 1] = back[t, path[t]]
+    return path
+
+
 def chords(audio: Audio, stay: float = 0.9) -> list[tuple[float, float, str | None, float]]:
     """Triad template matching with Viterbi smoothing: (start, end, label, correlation)."""
     t, c = chroma(audio)
     sim = _z(c) @ CHORD_TEMPLATES.T
     score = np.exp(8 * sim)
-    prob = (score / score.sum(axis=1, keepdims=True)).T
-    n = prob.shape[0]
-    trans = np.full((n, n), (1 - stay) / (n - 1))
-    np.fill_diagonal(trans, stay)
-    path = librosa.sequence.viterbi_discriminative(prob, trans)
+    prob = score / score.sum(axis=1, keepdims=True)
+    path = _viterbi(np.log(prob + 1e-12), stay)
     out, i = [], 0
     step = HOP / SR
     for j in range(1, len(path) + 1):
