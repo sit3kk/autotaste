@@ -95,8 +95,11 @@ def true_peak_db(audio: Audio) -> float:
         peak = 0.0
         step, pad = audio.sr * 20, 64
         for i in range(0, audio.samples.shape[1], step):
-            chunk = audio.samples[:, max(0, i - pad) : i + step + pad]
-            peak = max(peak, float(np.abs(signal.resample_poly(chunk, 4, 1, axis=1)).max()))
+            start = max(0, i - pad)
+            up = signal.resample_poly(audio.samples[:, start : i + step + pad], 4, 1, axis=1)
+            # The filter rings where the chunk was cut, so only its own part counts.
+            own = up[:, 4 * (i - start) : 4 * (i - start + step)]
+            peak = max(peak, float(np.abs(own).max()))
         return 20 * np.log10(max(peak, EPS))
 
     return audio.memo("true_peak", compute)
@@ -170,14 +173,18 @@ def clicks(x: np.ndarray, sr: int, ratio: float = 25.0) -> list[tuple[float, flo
 def drum_attacks(
     x: np.ndarray, sr: int, times: list[float], rise_db: float = 6.0, match: float = 0.8
 ) -> np.ndarray:
-    """Which discontinuities start a drum hit: the level rises after them, or the sound recurs."""
-    guard, w, near, slack = 8, int(0.05 * sr), int(0.01 * sr), 5
-    pad = np.pad(x.astype(np.float32), w + guard + slack)
-    at = np.round(np.asarray(times) * sr).astype(int) + w + guard + slack
-    if not len(at):
-        return np.zeros(0, bool)
+    """Which discontinuities start a drum hit: the level rises after them, or the sound recurs.
 
-    def windows(start: int, n: int) -> np.ndarray:
+    A sustained tone recurs too, so the sound must also differ from the 100 ms before the jump.
+    """
+    guard, near, w, before = (int(s * sr) for s in (0.002, 0.01, 0.05, 0.1))
+    slack, most = 5, 500
+    edge = before + w + guard + slack
+    pad = np.pad(x.astype(np.float32), edge)
+    at = np.round(np.asarray(times, float) * sr).astype(int) + edge
+    out = np.zeros(len(at), bool)
+
+    def windows(at: np.ndarray, start: int, n: int) -> np.ndarray:
         return pad[at[:, None] + start + np.arange(n)]
 
     def level(y: np.ndarray) -> np.ndarray:
@@ -187,14 +194,24 @@ def drum_attacks(
         y = y - y.mean(axis=1, keepdims=True)
         return y / (np.linalg.norm(y, axis=1, keepdims=True) + 1e-9)
 
-    out = level(windows(guard, near)) - level(windows(-guard - near, near)) > rise_db
-    after = unit(windows(guard, w))
-    for lag in range(-slack, slack + 1):
-        moved = unit(windows(guard + lag, w))
-        for i in range(0, len(at), 512):
-            r = np.abs(after[i : i + 512] @ moved.T)
-            r[np.arange(len(r)), i + np.arange(len(r))] = 0
-            out[i : i + 512] |= r.max(axis=1) > match
+    # Thousands of candidates are compared with an even sample of them.
+    pick = np.unique(np.linspace(0, len(at) - 1, min(most, len(at))).astype(int))
+    others = [unit(windows(at[pick], guard + k, w)) for k in range(-slack, slack + 1)]
+    for i in range(0, len(at), 512):
+        a = at[i : i + 512]
+        rise = level(windows(a, guard, near)) - level(windows(a, -guard - near, near))
+        attack = (rise > rise_db) & (a - edge >= guard + near)
+        after = unit(windows(a, guard, w))
+        r = np.max([np.abs(after @ o.T) for o in others], axis=0)
+        r[(np.arange(len(a)) + i)[:, None] == pick] = 0
+        for k in np.flatnonzero((r.max(axis=1) > match) & ~attack):
+            past = pad[a[k] - guard - before - w : a[k] - guard].astype(np.float64)
+            c = np.concatenate([[0], np.cumsum(past)])
+            c2 = np.concatenate([[0], np.cumsum(past**2)])
+            var = np.maximum(c2[w:] - c2[:-w] - (c[w:] - c[:-w]) ** 2 / w, 1e-9)
+            same = np.abs(signal.correlate(past, after[k], "valid", "fft")) / np.sqrt(var)
+            attack[k] = same.max() <= match
+        out[i : i + 512] = attack
     return out
 
 

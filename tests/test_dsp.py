@@ -101,3 +101,40 @@ def test_sample_rates(sr):
     assert Engine(["levels"], cache=False).analyze(Audio(y, sr)).metric(
         "integrated_lufs"
     ) == pytest.approx(base, abs=0.15)
+
+
+@pytest.mark.parametrize("freq", [55, 440])
+def test_clicks_on_a_sustained_tone_are_counted(freq):
+    x = 0.3 * np.sin(2 * np.pi * freq * np.arange(8 * SR) / SR)
+    x[np.random.default_rng(0).integers(SR, 7 * SR, 10)] += 0.5
+    r = Engine(["defects"], cache=False).analyze(Audio(np.stack([x, x]), SR))
+    assert r.metric("click_count") == 10
+
+
+def test_decaying_clicks_are_counted():
+    rng = np.random.default_rng(0)
+    x = 0.005 * rng.normal(size=8 * SR)
+    for i in range(1, 7):
+        x[i * SR : i * SR + 132] += 0.8 * np.exp(-np.arange(132) / 22)
+    r = Engine(["defects"], cache=False).analyze(Audio(np.stack([x, x]), SR))
+    assert r.metric("click_count") == 6
+
+
+def test_true_peak_across_processing_chunks():
+    t = np.arange(45 * SR) / SR
+    x = 0.95 * np.sin(2 * np.pi * 83.21 * t) * np.clip(np.minimum(t, 45 - t), 0, 1)
+    assert dsp.true_peak_db(Audio(x[None], SR)) == pytest.approx(20 * np.log10(0.95), abs=0.02)
+
+
+def test_each_rule_for_drum_attacks():
+    rng = np.random.default_rng(0)
+    t = np.arange(int(0.2 * SR)) / SR
+    hum = 0.4 * np.convolve(rng.normal(size=8 * SR), np.hanning(2048) / 40, "same")
+    different, same = np.zeros(8 * SR), hum.copy()
+    for k in range(1, 8):
+        i, decay = k * SR, np.exp(-40 * t)
+        different[i : i + len(t)] = 0.8 * np.cos(2 * np.pi * (40 + 31 * k) * t) * decay
+        same[i : i + len(t)] = 0.8 * np.cos(2 * np.pi * 90 * t) * decay
+    at = [k * 1.0 for k in range(1, 8)]
+    assert dsp.drum_attacks(different, SR, at).all()  # louder after the jump
+    assert dsp.drum_attacks(same, SR, at, rise_db=99).all()  # the same sound every time
