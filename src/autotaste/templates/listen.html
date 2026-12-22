@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Listening test</title><style>
+:root{color-scheme:light dark;--line:color-mix(in srgb,CanvasText 18%,Canvas);--accent:#257de0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px}h1{font-size:20px}
+.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+section{border:1px solid var(--line);border-radius:6px;padding:14px}h2{font-size:16px;margin:0 0 8px}
+audio{width:100%}fieldset{border:0;padding:0;margin:12px 0}legend{font-size:14px;padding:0}
+label{display:inline-flex;align-items:center;gap:4px;margin-right:12px;min-height:32px}
+button{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:Canvas;color:CanvasText;cursor:pointer}
+button.main{background:#1b64be;color:#fff;border-color:#1b64be}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.marks button{padding:2px 8px;font-size:14px;margin:4px 4px 0 0}#error{color:#dc3c3d}
+</style></head><body><main id="app"><p>Loading…</p></main><script>
+const app = document.getElementById("app");
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const post = async (url, body) => {
+  const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (!r.ok) throw new Error("HTTP " + r.status); return r.json();
+};
+const words = s => s.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
+let study;
+function trial(i) {
+  if (i === study.trials.length) { app.replaceChildren(el("h1", {textContent: "Done. Thank you."})); return; }
+  const scores = [{}, {}], problems = [[], []], played = [false, false], players = [];
+  let choice = null;
+  const next = el("button", {className: "main", textContent: "Save and continue", disabled: true});
+  const error = el("p", {id: "error", role: "alert"});
+  const ready = () => next.disabled = !(choice && played[0] && played[1] && scores.every(s => study.scales.every(k => s[k])));
+  const clips = study.trials[i].clips.map((src, side) => {
+    const audio = el("audio", {src, controls: true, preload: "auto"}); players[side] = audio;
+    audio.onplay = () => { players[1 - side]?.pause(); played[side] = true; ready(); };
+    const marks = el("div", {className: "marks"});
+    const draw = () => marks.replaceChildren(...problems[side].map((t, k) => el("button", {textContent: t.toFixed(1) + " s ×", ariaLabel: "Remove mark at " + t.toFixed(1) + " s", onclick: () => { problems[side].splice(k, 1); draw(); }})));
+    const mark = el("button", {textContent: "Mark a problem here", onclick: () => { problems[side].push(audio.currentTime); draw(); }});
+    const scales = study.scales.map(s => el("fieldset", {}, el("legend", {textContent: words(s) + " (1 poor, 5 excellent)"}),
+      ...[1, 2, 3, 4, 5].map(v => el("label", {}, el("input", {type: "radio", name: s + side, onchange: () => { scores[side][s] = v; ready(); }}), String(v)))));
+    return el("section", {}, el("h2", {textContent: "Clip " + (side + 1)}), audio, mark, marks, ...scales);
+  });
+  const pref = el("fieldset", {}, el("legend", {textContent: "Which do you prefer?"}),
+    ...[["1", "Clip 1"], ["2", "Clip 2"], ["tie", "No preference"]].map(([v, t]) => el("label", {}, el("input", {type: "radio", name: "pref", onchange: () => { choice = v; ready(); }}), t)));
+  next.onclick = async () => {
+    next.disabled = true;
+    try { await post("/api/rate", {rater: study.rater, trial: i, preference: choice, scores, problems}); trial(i + 1); scrollTo(0, 0); }
+    catch (e) { error.textContent = "Not saved (" + e.message + "). Try again."; next.disabled = false; }
+  };
+  app.replaceChildren(el("h1", {textContent: `Pair ${i + 1} of ${study.trials.length}`}), el("div", {className: "clips"}, ...clips), pref, next, error);
+}
+post("/api/start", {}).then(s => { study = s;
+  app.replaceChildren(el("h1", {textContent: "Listening test"}), el("p", {textContent: `${s.trials.length} pairs. Use headphones and keep the volume fixed. Play both clips before answering. Answers are stored under a random id.`}),
+    el("button", {className: "main", textContent: "Start", onclick: () => trial(0)}));
+}).catch(e => app.replaceChildren(el("p", {textContent: "Cannot start: " + e.message})));
+</script></body></html>
