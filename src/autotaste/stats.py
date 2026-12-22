@@ -42,6 +42,8 @@ def bootstrap_ci(
             values.append(v)
     if len(values) < n / 2:
         return None
+    if np.ptp(values) == 0:
+        return None  # all resamples agree, e.g. 5 of 5 correct: no basis for an interval
     a = (1 - level) / 2
     return float(np.quantile(values, a)), float(np.quantile(values, 1 - a))
 
@@ -77,10 +79,8 @@ def krippendorff_alpha(ratings, metric: str = "interval") -> float | None:
     return None if expected == 0 else float(1 - observed / expected)
 
 
-def grouped_split(
-    keys: Sequence[Sequence[Hashable]], fraction: float = 0.5, seed: int = 0
-) -> np.ndarray:
-    """Boolean test mask such that items sharing any key (track, artist, source) stay together."""
+def connected(keys: Sequence[Sequence[Hashable]]) -> np.ndarray:
+    """Group label per item; items that share any key, directly or through others, are together."""
     parent = list(range(len(keys)))
 
     def find(i):
@@ -91,12 +91,16 @@ def grouped_split(
 
     seen: dict = {}
     for i, row in enumerate(keys):
-        for column, k in enumerate(row):
-            if k is None:
-                continue
-            j = seen.setdefault((column, k), i)
-            parent[find(i)] = find(j)
-    roots = np.array([find(i) for i in range(len(keys))])
+        for k in row:
+            parent[find(i)] = find(seen.setdefault(k, i))
+    return np.array([find(i) for i in range(len(keys))])
+
+
+def grouped_split(
+    keys: Sequence[Sequence[Hashable]], fraction: float = 0.5, seed: int = 0
+) -> np.ndarray:
+    """Boolean test mask such that items sharing any key (track, artist, source) stay together."""
+    roots = connected(keys)
     groups = np.unique(roots)
     np.random.default_rng(seed).shuffle(groups)
     mask = np.zeros(len(keys), bool)

@@ -50,3 +50,17 @@ def test_split_does_not_leak():
         assert not {k[col] for k, t in zip(keys, test, strict=True) if t} & {
             k[col] for k, t in zip(keys, test, strict=True) if not t
         }
+
+
+def test_no_interval_when_all_resamples_agree():
+    assert bootstrap_ci(np.mean, np.ones(5)) is None
+
+
+def test_items_that_share_a_file_stay_together():
+    from autotaste.dataset import Item, _keys
+    from autotaste.stats import connected
+
+    pairs = [("base", "x"), ("y", "base"), ("p", "q")]
+    items = [Item(audio_a=a, audio_b=b, preference="a") for a, b in pairs]
+    g = connected([_keys(i, "track", "artist") for i in items])
+    assert g[0] == g[1] != g[2]

@@ -22,7 +22,7 @@ from pydantic import model_validator
 from .engine import VERSION, Engine
 from .evaluator import registry
 from .schemas import Direction, Strict
-from .stats import bootstrap_ci, grouped_split, pairwise_accuracy, spearman
+from .stats import bootstrap_ci, connected, grouped_split, pairwise_accuracy, spearman
 
 
 class Item(Strict):
@@ -100,9 +100,10 @@ def score_files(
     return scores, errors
 
 
-def _cluster(item: Item, i: int) -> str:
-    """Unit of resampling: items by one artist or from one track are not independent."""
-    return item.artist or item.track or f"item-{i}"
+def _keys(item: Item, *fields: str) -> list[tuple[str, str]]:
+    """What ties an item to others: the audio files themselves and the given fields."""
+    named = [(f, getattr(item, f)) for f in fields if getattr(item, f)]
+    return named + [("file", os.path.normpath(f)) for f in item.files]
 
 
 def benchmark(
@@ -117,7 +118,7 @@ def benchmark(
     root = Path(root)
     items = load_manifest(root)
     if split != "all":
-        test = grouped_split([(x.track, x.artist, x.source) for x in items], 0.5, seed)
+        test = grouped_split([_keys(x, "track", "artist", "source") for x in items], 0.5, seed)
         if test.all() or not test.any():
             raise ValueError("cannot split: all items share a track, artist or source")
         items = [x for x, t in zip(items, test, strict=True) if t == (split == "test")]
@@ -137,6 +138,8 @@ def benchmark(
 def agreement(items: list[Item], score) -> list[dict]:
     specs = {m.name: m for c in registry().values() for m in c.info.metrics}
     names = [n for n in specs if any(n in score(f) for x in items for f in x.files)]
+    # Unit of resampling: items by one artist or with a common track or file are not independent.
+    cluster = [str(g) for g in connected([_keys(x, "track", "artist") for x in items])]
     rows = []
     for name in names:
         sign = {Direction.LOWER: -1, Direction.HIGHER: 1, Direction.NONE: 1}[specs[name].direction]
@@ -146,7 +149,7 @@ def agreement(items: list[Item], score) -> list[dict]:
             "direction": specs[name].direction.value,
         }
         rated = [
-            (sign * score(x.audio)[name], x.rating, _cluster(x, i), x.genre)
+            (sign * score(x.audio)[name], x.rating, cluster[i], x.genre)
             for i, x in enumerate(items)
             if x.audio and score(x.audio).get(name) is not None
         ]
@@ -165,7 +168,7 @@ def agreement(items: list[Item], score) -> list[dict]:
                 a, b = score(x.audio_a).get(name), score(x.audio_b).get(name)
                 if a is not None and b is not None:
                     pairs.append(
-                        (sign * (a - b), 1 if x.preference == "a" else -1, _cluster(x, i), x.genre)
+                        (sign * (a - b), 1 if x.preference == "a" else -1, cluster[i], x.genre)
                     )
         if len(pairs) >= 5:
             d, h, g, genre = map(np.array, zip(*pairs, strict=True))
