@@ -169,7 +169,7 @@ def calibrate(
         if len(v) < 5:
             raise ValueError(f"{m}: needs at least 5 reference files with a value, got {len(v)}")
         lo, hi = np.quantile(v, [1 - quantile, quantile])
-        pad = margin * max(np.ptp(v), 1e-6)
+        pad = max(margin * np.ptp(v), 1e-3 * np.abs(v).max(), 1e-6)
         direction = specs[m].direction.value
         assertions.append(
             Assertion(
