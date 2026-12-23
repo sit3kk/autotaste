@@ -133,10 +133,10 @@ def clipped_runs(x: np.ndarray, sr: int, min_run: int = 3) -> list[tuple[int, in
     return out
 
 
-def flat_peaks(x: np.ndarray) -> float:
+def flat_peaks(x: np.ndarray, sr: int) -> float | None:
     """Percentage points by which flat tops are more common among the loudest waves than among
     quieter ones of the same length. Clipping still shows here after lossy coding; a limiter, which
-    lowers whole waves, does not."""
+    lowers whole waves, does not. None if the audio is too short or too quiet to tell."""
     a = np.abs(x.astype(np.float64))
     sign = np.signbit(x)
     start = np.concatenate([[0], np.flatnonzero(sign[1:] != sign[:-1]) + 1])
@@ -145,9 +145,9 @@ def flat_peaks(x: np.ndarray) -> float:
     # A sine spends 35 % of a half-wave above 0.85 of its peak.
     flat = np.add.reduceat(a >= 0.85 * np.repeat(peak, n), start) > 0.5 * n
     keep = n >= 6
-    n, peak, flat = n[keep], peak[keep], flat[keep]
+    n, peak, flat, second = n[keep], peak[keep], flat[keep], start[keep] // sr
     if len(n) < 200 or peak.max() < 1e-3:
-        return 0.0
+        return None
     # The ceiling is the level where peaks pile up instead of getting rarer.
     ref = np.sort(peak)[-max(5, len(peak) // 5000)]
     edges = np.arange(-12, 2.01, 0.5)
@@ -162,14 +162,16 @@ def flat_peaks(x: np.ndarray) -> float:
     ceiling = ref * 10 ** (edges[i + 6] / 20)
     top = (peak >= 0.97 * ceiling) & (peak < 1.09 * ceiling)
     lower = (peak > 0.4 * ceiling) & (peak < 0.8 * ceiling)
-    excess, total = 0.0, 0
+    excess, total = np.zeros((2, second.max() + 1))
     for shortest in (6, 12, 24, 48, 96, 192):
         same = (n >= shortest) & (n < 2 * shortest)
-        a, b = flat[top & same], flat[lower & same]
-        if len(a) >= 5 and len(b) >= 20:
-            excess += len(a) * (a.mean() - b.mean())
-            total += len(a)
-    return max(0.0, 100 * excess / total) if total else 0.0
+        a, b = top & same, lower & same
+        if a.sum() >= 5 and b.sum() >= 20:
+            np.add.at(excess, second[a], flat[a] - flat[b].mean())
+            np.add.at(total, second[a], 1)
+    # One loud note can have flat tops of its own, so the worst second does not count.
+    rest = np.arange(len(excess)) != np.argmax(excess)
+    return max(0.0, 100 * excess[rest].sum() / total[rest].sum()) if total[rest].any() else 0.0
 
 
 def gaps(x: np.ndarray, sr: int) -> list[tuple[float, float]]:
@@ -214,7 +216,9 @@ def level_dips(
         if end + context > n or not min_s <= (end - i) * hop / sr <= max_s:
             continue
         floor = np.median(level[i + fall : end]) if end > i + fall else level[i + fall]
-        if db(p[end : end + 10].max()) > floor + drop:
+        # A note that fades in is still quiet a few milliseconds later; resumed audio is not.
+        after = min(ref, db(p[end : end + context].mean()))
+        if db(p[end : end + 10].max()) > floor + drop and db(p[end : end + 5].max()) > after - 8:
             out.append((i * hop / sr, end * hop / sr))
     # Three or more close together are short notes or a gate, not dropouts.
     starts = np.array([a for a, _ in out])

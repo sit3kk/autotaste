@@ -117,13 +117,14 @@ class Defects(Evaluator):
             "Most clicks are missed after MP3 or AAC coding at 128 kb/s or less.",
             "Square-wave and chiptune material is flat-topped by design.",
             "Gated edits and glitch effects are reported as dropouts or stutters.",
+            "One or two short notes that start and stop within 10 ms are reported as dropouts.",
             "Gaps filled with coding noise are not reported when three or more are within 1.5 s of "
             "each other, because short notes look the same.",
             "Discontinuities that start a drum hit are not counted as clicks but listed in "
             "ignored_drum_attacks; a real click on a hit or in a repeated loop can be among them.",
         ],
     )
-    defaults = {"flat_peaks_pp": 2.5}
+    defaults = {"flat_peaks_pp": 2.0}
 
     def run(self, audio, ctx, out):
         n = audio.samples.shape[1]
@@ -133,14 +134,15 @@ class Defects(Evaluator):
                 clipped[i:j] = True
                 spans.append((i / audio.sr, j / audio.sr))
         out.metric("clipped_samples_pct", 100 * clipped.mean())
-        for a, b, count in _merge(spans, 0.25):
-            if count >= 3:
-                out.finding(
-                    "clipping", a, b, f"{count} clipped peaks", value=count, severity=Severity.ERROR
-                )
-        flat = max(dsp.flat_peaks(ch) for ch in audio.samples)
-        out.metric("flat_peaks_pct", flat)
-        if flat > self.params["flat_peaks_pp"] and not spans:
+        runs = [run for run in _merge(spans, 0.25) if run[2] >= 3]
+        for a, b, count in runs:
+            out.finding(
+                "clipping", a, b, f"{count} clipped peaks", value=count, severity=Severity.ERROR
+            )
+        flat = [f for ch in audio.samples if (f := dsp.flat_peaks(ch, audio.sr)) is not None]
+        flat = max(flat, default=None)
+        out.metric("flat_peaks_pct", flat, reason="too short or below -60 dBFS")
+        if flat is not None and flat > self.params["flat_peaks_pp"] and not runs:
             out.finding(
                 "clipping_before_coding",
                 0,

@@ -78,19 +78,19 @@ Weak spots:
 ### After MP3 and other lossy coding
 
 Faults put into 15-second excerpts of 40 Music Arena tracks, then coded and decoded. The thresholds
-were set on 40 other tracks. Raw data: [lossy.json](results/lossy.json).
+were set on 40 other tracks. The three faults of a track are at least 1 s apart. Raw data: [lossy.json](results/lossy.json).
 
 | Coding | 50 ms dropouts | Clicks | Clipping 6 dB | Clipping 3 dB | False alarms on the unchanged tracks: dropout / click / clipping |
 |---|---|---|---|---|---|
-| WAV | 120 / 120 | 114 / 120 | 40 / 40 | 39 / 40 | 0 / 2 / 1 |
-| MP3 192 kb/s | 118 / 120 | 85 / 120 | 26 / 40 | 9 / 40 | 0 / 2 / 1 |
-| MP3 128 kb/s | 115 / 120 | 23 / 120 | 25 / 40 | 6 / 40 | 0 / 1 / 1 |
-| MP3 64 kb/s | 114 / 120 | 3 / 120 | 22 / 40 | 6 / 40 | 0 / 0 / 1 |
-| AAC 128 kb/s | 117 / 120 | 20 / 120 | 24 / 40 | 5 / 40 | 0 / 1 / 1 |
-| Opus 96 kb/s | 103 / 120 | 95 / 120 | 21 / 40 | 6 / 40 | 0 / 2 / 2 |
+| WAV | 120 / 120 | 113 / 120 | 40 / 40 | 39 / 40 | 0 / 2 / 0 |
+| MP3 192 kb/s | 119 / 120 | 87 / 120 | 24 / 40 | 8 / 40 | 0 / 2 / 0 |
+| MP3 128 kb/s | 118 / 120 | 27 / 120 | 24 / 40 | 6 / 40 | 0 / 1 / 1 |
+| MP3 64 kb/s | 118 / 120 | 3 / 120 | 20 / 40 | 6 / 40 | 0 / 0 / 1 |
+| AAC 128 kb/s | 118 / 120 | 18 / 120 | 23 / 40 | 6 / 40 | 0 / 1 / 0 |
+| Opus 96 kb/s | 103 / 120 | 91 / 120 | 19 / 40 | 6 / 40 | 0 / 2 / 0 |
 
 - After lossy coding clipping is reported for the whole file, without a position. A 6 dB limiter was
-  reported as clipping in at most 1 of 40 tracks.
+  not reported as clipping in any of the 40 tracks.
 - The tracks were MP3 files before the test, so some of the false alarms can be real faults.
 
 ```bash

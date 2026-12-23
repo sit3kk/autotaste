@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
 
 from autotaste import Audio, Engine, dsp
 from autotaste.benchmark import synth
@@ -170,13 +171,45 @@ def test_gaps_survive_mp3(seed):
     assert engine.analyze(MUTATIONS["mp3_dropouts"](fx, 3)).metric("dropout_count") == 3
 
 
-def test_clipping_is_seen_after_mp3_but_not_a_gain_change():
+def test_heavy_clipping_is_seen_after_mp3():
     fx = fixture("rock")
     engine = Engine(["defects"], cache=False)
     clean = engine.analyze(MUTATIONS["mp3"](fx, 0))
     clipped = engine.analyze(MUTATIONS["mp3_clipping"](fx, 12))
-    assert clean.metric("flat_peaks_pct") < 2.5
+    assert clean.metric("flat_peaks_pct") < 2
     assert "clipping_before_coding" in {f.code for f in clipped.findings}
+
+
+def test_flat_peaks_do_not_depend_on_gain():
+    x = MUTATIONS["mp3_clipping"](fixture("rock"), 12).samples[0]
+    loud = dsp.flat_peaks(x, SR)
+    assert dsp.flat_peaks(x * 0.1, SR) == pytest.approx(loud, abs=0.5)
+    assert dsp.flat_peaks(x * 1e-4, SR) is None
+
+
+@pytest.mark.parametrize("seed", [1, 4])
+def test_limited_piano_is_not_clipping(seed):
+    x = synth.render("rubato_piano", seed, 10).audio.samples
+    n = int(0.005 * SR) | 1
+    gain = np.minimum(1, np.abs(x).max() / 2 / np.maximum(np.abs(x).max(0), 1e-9))
+    limited = x * uniform_filter1d(minimum_filter1d(gain, n), n)
+    report = Engine(["defects"], cache=False).analyze(Audio(limited.astype(np.float32), SR))
+    assert "clipping_before_coding" not in {f.code for f in report.findings}
+
+
+def test_one_clipped_run_does_not_hide_clipping_before_coding(monkeypatch):
+    fx = MUTATIONS["mp3_clipping"](fixture("rock"), 12)
+    monkeypatch.setattr(dsp, "clipped_runs", lambda *_: [(1000, 1003)])
+    report = Engine(["defects"], cache=False).analyze(fx)
+    assert "clipping_before_coding" in {f.code for f in report.findings}
+
+
+@pytest.mark.parametrize("attack", [0.02, 0.05])
+def test_notes_that_fade_in_are_not_gaps(attack):
+    sr = 48000
+    envelope = np.interp(np.arange(sr) / sr, [0, attack, 0.585, 0.6, 1], [0, 1, 1, 0, 0])
+    tone = 0.5 * np.sin(2 * np.pi * 440 * np.arange(3 * sr) / sr)
+    assert dsp.gaps(np.abs(tone * np.tile(envelope, 3)), sr) == []
 
 
 def test_decaying_notes_are_not_gaps():

@@ -47,7 +47,15 @@ def coded(x: np.ndarray, sr: int, codec: str) -> np.ndarray:
         capture_output=True,
         check=True,
     ).stdout
-    return np.frombuffer(raw, np.float32).reshape(-1, len(x)).T
+    y = np.frombuffer(raw, np.float32).reshape(-1, len(x)).T
+    return aligned(y, x, sr)
+
+
+def aligned(y: np.ndarray, x: np.ndarray, sr: int) -> np.ndarray:
+    """Remove the delay added by the encoder, up to 0.2 s, so that the fault times still match."""
+    n = max(x.shape[1], y.shape[1]) + int(0.2 * sr)
+    match = np.fft.irfft(np.fft.rfft(y.mean(0), 2 * n) * np.conj(np.fft.rfft(x.mean(0), 2 * n)))
+    return y[:, int(np.argmax(match[: int(0.2 * sr)])) :]
 
 
 def limited(x: np.ndarray, sr: int, db: float) -> np.ndarray:
@@ -57,10 +65,29 @@ def limited(x: np.ndarray, sr: int, db: float) -> np.ndarray:
     return x * uniform_filter1d(minimum_filter1d(gain, n), n)
 
 
+def fault_times(rng) -> np.ndarray:
+    """Three times at least 1 s apart."""
+    while True:
+        t = np.sort(rng.uniform(1, SECONDS - 1.3, 3))
+        if np.diff(t).min() >= 1:
+            return t
+
+
+def matched(starts: list[float], times) -> int:
+    """How many faults were found, with each report used once."""
+    left, found = sorted(starts), 0
+    for t in times:
+        near = [s for s in left if abs(s - t) < 0.06]
+        if near:
+            left.remove(near[0])
+            found += 1
+    return found
+
+
 def versions(x: np.ndarray, sr: int, rng):
     """Name, audio and true fault times."""
     peak = np.abs(x).max()
-    at = (np.sort(rng.uniform(1, SECONDS - 1.3, 3)) * sr).astype(int)
+    at = (fault_times(rng) * sr).astype(int)
     yield "clean", x, []
     yield "limiter_6db", limited(x, sr, 6), []
     for db in (3, 6):
@@ -94,7 +121,7 @@ def check(job) -> list[dict]:
                 starts = [f.start for f in found if f.code == code]
                 row[code] = bool(starts)
                 if name.startswith(code):
-                    row["found"] = sum(any(abs(s - t) < 0.06 for s in starts) for t in times)
+                    row["found"] = matched(starts, times)
             out.append(row)
     return out
 
@@ -110,9 +137,13 @@ def main() -> None:
     files = sorted(f for f in a.folder.iterdir() if f.suffix in (".mp3", ".wav", ".flac"))
     random.Random(1).shuffle(files)
     jobs = list(enumerate(files))[a.skip : a.skip + a.count]
+    short = [path.name for _, path in jobs if sf.info(path).duration < SECONDS]
+    jobs = [job for job in jobs if job[1].name not in short]
+    if not jobs:
+        p.error(f"no audio of {SECONDS} s or more")
     with ProcessPoolExecutor(a.workers) as pool:
         rows = [r for part in pool.map(check, jobs) for r in part]
-    result = {"tracks": len(jobs), "faults_per_track": 3, "codecs": {}}
+    result = {"tracks": len(jobs), "too_short": len(short), "faults_per_track": 3, "codecs": {}}
     for codec in CODECS:
 
         def files_with(version, key, codec=codec):

@@ -1,31 +1,32 @@
 {
   "tracks": 40,
+  "too_short": 0,
   "faults_per_track": 3,
   "codecs": {
     "wav": {
       "dropouts_found": 120,
-      "clicks_found": 114,
+      "clicks_found": 113,
       "tracks_with_clipping_6db_found": 40,
       "tracks_with_clipping_3db_found": 39,
       "false_dropout": 0,
       "false_click": 2,
-      "false_clipping": 1,
-      "false_clipping_limiter": 1
+      "false_clipping": 0,
+      "false_clipping_limiter": 0
     },
     "mp3_192": {
-      "dropouts_found": 118,
-      "clicks_found": 85,
-      "tracks_with_clipping_6db_found": 26,
-      "tracks_with_clipping_3db_found": 9,
+      "dropouts_found": 119,
+      "clicks_found": 87,
+      "tracks_with_clipping_6db_found": 24,
+      "tracks_with_clipping_3db_found": 8,
       "false_dropout": 0,
       "false_click": 2,
-      "false_clipping": 1,
+      "false_clipping": 0,
       "false_clipping_limiter": 0
     },
     "mp3_128": {
-      "dropouts_found": 115,
-      "clicks_found": 23,
-      "tracks_with_clipping_6db_found": 25,
+      "dropouts_found": 118,
+      "clicks_found": 27,
+      "tracks_with_clipping_6db_found": 24,
       "tracks_with_clipping_3db_found": 6,
       "false_dropout": 0,
       "false_click": 1,
@@ -33,9 +34,9 @@
       "false_clipping_limiter": 0
     },
     "mp3_64": {
-      "dropouts_found": 114,
+      "dropouts_found": 118,
       "clicks_found": 3,
-      "tracks_with_clipping_6db_found": 22,
+      "tracks_with_clipping_6db_found": 20,
       "tracks_with_clipping_3db_found": 6,
       "false_dropout": 0,
       "false_click": 0,
@@ -43,23 +44,23 @@
       "false_clipping_limiter": 0
     },
     "aac_128": {
-      "dropouts_found": 117,
-      "clicks_found": 20,
-      "tracks_with_clipping_6db_found": 24,
-      "tracks_with_clipping_3db_found": 5,
+      "dropouts_found": 118,
+      "clicks_found": 18,
+      "tracks_with_clipping_6db_found": 23,
+      "tracks_with_clipping_3db_found": 6,
       "false_dropout": 0,
       "false_click": 1,
-      "false_clipping": 1,
+      "false_clipping": 0,
       "false_clipping_limiter": 0
     },
     "opus_96": {
       "dropouts_found": 103,
-      "clicks_found": 95,
-      "tracks_with_clipping_6db_found": 21,
+      "clicks_found": 91,
+      "tracks_with_clipping_6db_found": 19,
       "tracks_with_clipping_3db_found": 6,
       "false_dropout": 0,
       "false_click": 2,
-      "false_clipping": 2,
+      "false_clipping": 0,
       "false_clipping_limiter": 0
     }
   }
