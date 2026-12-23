@@ -1,0 +1,39 @@
+site_name: autotaste
+site_url: https://sit3kk.github.io/autotaste/
+site_description: Finds faults in rendered music and DJ transitions, and says where they are.
+repo_url: https://github.com/sit3kk/autotaste
+repo_name: sit3kk/autotaste
+edit_uri: ""
+site_dir: build/site
+use_directory_urls: false  # the pages use paths relative to docs/
+
+theme:
+  name: material
+  font: false
+  palette: {scheme: slate}
+  features: [navigation.tabs, navigation.top, navigation.footer, content.code.copy, toc.follow]
+
+hooks: [site/hooks.py]
+extra_css: [site.css]
+extra_javascript: [player.js]
+markdown_extensions:
+  - tables
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - toc: {permalink: true}
+validation:
+  links: {anchors: warn, not_found: warn, unrecognized_links: warn}
+
+nav:
+  - Overview: index.md
+  - Listen: examples.md
+  - Guide:
+      - Getting started: getting-started.md
+      - Checking transitions: transitions.md
+      - Tests and listening: testing.md
+      - Models and licences: models.md
+  - Metrics: metrics.md
+  - Benchmark: benchmark.md
+  - Extend:
+      - Writing an evaluator: evaluators.md
+      - Architecture: architecture.md
