@@ -26,7 +26,7 @@ findings
 | [Broken beat](docs/examples.md#broken-beat) | [Holes and sudden cuts](docs/examples.md#hole-in-the-transition) |
 | [Channels out of phase](docs/examples.md#channels-out-of-phase) | [Tracks at different levels](docs/examples.md#next-track-too-quiet) |
 
-Each link has a picture, the numbers and a command you can repeat. The same page lists
+Each link has the numbers and a command you can repeat, most have a picture. The same page lists
 [what it does not catch](docs/examples.md#what-it-does-not-catch).
 
 It does not tell you if music is good. There is no overall score.
