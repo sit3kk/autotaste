@@ -37,9 +37,9 @@ What each metric measures and where it fails: [metrics](docs/metrics.md), [examp
 git config core.hooksPath .githooks       # once per clone
 pip install -e '.[dev,parquet]'
 pytest tests/test_dsp.py                  # one file
-pytest -n auto                            # everything
+pytest -n auto                            # everything except the pretrained models
 ruff check src tests examples && ruff format --check src tests examples
-python examples/gallery.py                # rebuild the generated docs
+python examples/gallery.py                # rebuild the generated docs, needs the `beats` extra
 ```
 
 ## Rules
@@ -56,7 +56,7 @@ python examples/gallery.py                # rebuild the generated docs
 
 | Change | Also |
 |---|---|
-| A new metric | A test, a mutation in `benchmark/mutations.py`, the generated docs, `docs/benchmark.md` |
+| A new metric | A test, a mutation in `src/autotaste/benchmark/mutations.py`, the generated docs, `docs/benchmark.md` |
 | The output of an evaluator | Its `version`, or old cached results are returned; the generated docs |
 | A new evaluator | [docs/evaluators.md](docs/evaluators.md) says how |
 | A model adapter | Pinned revision, licence in `docs/models.md` |
