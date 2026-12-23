@@ -1,45 +1,56 @@
+<img src="docs/img/banner.png" alt="autotaste" width="100%">
+
 # autotaste
 
-Measures the quality of rendered music: signal faults, loudness, rhythm, harmony, structure and DJ
-transitions. Optional pretrained models predict human preference. Runs locally on CPU.
+[![CI](https://github.com/sit3kk/autotaste/actions/workflows/ci.yml/badge.svg)](https://github.com/sit3kk/autotaste/actions/workflows/ci.yml)
 
-It answers "what is wrong and where" and "which version is better". It does not output one quality
-score.
+Finds faults in rendered music and DJ transitions, and says where they are. Runs locally on CPU.
+
+```
+$ music-eval transition mix.wav --start 15.48 --end 23.23 --track-a a.wav --track-b b.wav
+...
+findings
+    18.47-  22.47  warning both basslines play at similar level
+```
+
+<img src="docs/img/two_basses.svg" alt="Two basslines at once, marked by autotaste" width="100%">
+
+## What it catches
+
+| In a track | In a DJ transition |
+|---|---|
+| [Clipping](docs/examples.md#clipping) | [Beats that do not line up](docs/examples.md#beats-do-not-line-up) |
+| [Clicks](docs/examples.md#click) and [dropouts](docs/examples.md#dropout) | [Different tempo](docs/examples.md#different-tempo) |
+| [Repeated buffers](docs/examples.md#repeated-buffer) | [Two basslines at once](docs/examples.md#two-basslines-at-once) |
+| [Level jumps](docs/examples.md#level-jump) | [Clashing keys](docs/examples.md#clashing-keys) |
+| [Broken beat](docs/examples.md#broken-beat) | [Holes and sudden cuts](docs/examples.md#hole-in-the-transition) |
+| [Channels out of phase](docs/examples.md#channels-out-of-phase) | [Tracks at different levels](docs/examples.md#next-track-too-quiet) |
+
+Each link has a picture, the numbers and a command you can repeat. The same page lists
+[what it does not catch](docs/examples.md#what-it-does-not-catch).
+
+It does not tell you if music is good. There is no overall score.
 
 ## Install
 
-Python 3.11 or newer. Tested on Linux and on macOS with Apple Silicon. `tunejury` and `models` need
-PyTorch 2.6, which has no build for Intel Macs.
+Python 3.11 or newer, Linux or macOS with Apple Silicon.
 
 ```bash
 git clone https://github.com/sit3kk/autotaste && cd autotaste
-pip install -e .
+pip install -e '.[beats]'
 ```
 
-Optional extras: `beats` (beat_this, recommended for transitions), `tunejury`, `laion`, `audiobox`,
-`muq`, `models` (all of them), `parquet`.
-
-```bash
-pip install -e '.[beats,tunejury]'
-```
-
-Model licences differ and some forbid commercial use: [docs/models.md](docs/models.md).
+`beats` adds the beat tracker recommended for transitions. Other extras and Intel Macs:
+[Getting started](docs/getting-started.md#install).
 
 ## Use
 
 ```bash
-music-eval analyze track.wav --html report.html -o report.json
-music-eval analyze track.wav --windows sliding:10:5 --profile streaming_master
-music-eval analyze track.wav -e +tunejury
-
-music-eval compare a.wav b.wav -e +tunejury
-
+music-eval analyze track.wav --html report.html
+music-eval compare a.wav b.wav
 music-eval transition mix.wav --start 30 --end 60
-music-eval transition mix.wav --start 30 --end 60 --track-a a.wav --track-b b.wav --b-at 30:0
+music-eval test quality.yaml
 ```
-
-`-e` selects evaluators; `+name` adds one to the defaults. `music-eval evaluators` lists every metric.
-`--b-at 30:0` means that second 0 of track B plays at second 30 of the mix.
 
 ```python
 from autotaste import Engine
@@ -50,44 +61,36 @@ for f in report.findings:
     print(f.start, f.end, f.message)
 ```
 
-| Command | |
+## Documentation
+
+| | |
 |---|---|
-| `test tests.yaml` | Regression tests. Exits with 1 on failure ([example](examples/regression.yaml)) |
-| `calibrate accepted/ --metrics integrated_lufs,psr_db` | Writes such a test from files you accept |
-| `listen study.yaml` | Blind A/B listening test in the browser ([example](examples/study.yaml)) |
-| `agreement study.yaml ratings.jsonl` | Agreement between raters, and between raters and metrics |
-| `benchmark --dataset dir` | Agreement with your own ratings in `manifest.jsonl` |
-| `validate-evaluators` | Checks that metrics react to known faults |
-| `report results/` | HTML from saved JSON |
-| `synth out/` | Test audio with known tempo and key |
+| [Getting started](docs/getting-started.md) | Install, first report, how to read it |
+| [What it catches](docs/examples.md) | One example per fault |
+| [Checking transitions](docs/transitions.md) | Mix alone or with both tracks, how to read each number |
+| [Tests and listening](docs/testing.md) | Fail a build on bad audio, blind A/B tests, your own ratings |
+| [Metrics](docs/metrics.md) | Every metric, its unit and limits |
+| [Models and licences](docs/models.md) | Optional pretrained models. Some forbid commercial use |
+| [Benchmark](docs/benchmark.md) | How it was tested and where it fails |
+| [Writing an evaluator](docs/evaluators.md) | Add your own metric |
+| [Architecture](docs/architecture.md) | Modules, profiles, cache |
 
 ## What to trust
 
-**Signal and transition metrics** were tested on synthetic audio with known faults (976 runs). The metric
-moved in the expected direction in 90-100 % of cases for clipping, dropouts, clicks, level jumps,
-timing and tempo, beat offset, key distance and gaps. Weaker: two bass lines 78-89 %, repeated
-buffers 75 %, shuffled segments 65 %. Beat offset in a mix is measured with a median error of 0.6 ms.
+**Signal and transition metrics** were tested on synthetic audio with known faults (976 runs). The
+metric moved in the expected direction in 90-100 % of cases for clipping, dropouts, clicks, level
+jumps, repeated buffers, timing and tempo, beat offset, key distance and gaps. Weaker: two bass
+lines 78-89 %, shuffled segments 65 %. Results on real recordings can be worse.
 
-**Preference models** are weak predictors. On 240 real listener choices from Music Arena, TuneJury
-matched the listener in 58 % of pairs (95 % CI 51-64 %, chance is 50 %). Choosing the louder track
-matched in 66 %. Do not use these models as the only criterion.
+**Preference models** are weak predictors of taste. On 240 real listener choices TuneJury matched the
+listener in 58 % of pairs (95 % CI 51-64 %, chance is 50 %). Choosing the louder track matched in 66 %.
 
-Method, full tables and weak spots: [docs/benchmark.md](docs/benchmark.md).
+Method and full tables: [Benchmark](docs/benchmark.md).
 
-## Limits
+## Contributing
 
-- Validation uses synthetic audio in eight styles. Results on real recordings can be worse.
-- Phrase alignment, bass overlap and changeover time need both source tracks.
-- Beat alignment needs a constant tempo near the transition. Beatless music gets no value.
-- Profile ranges are starting values. Calibrate them on your own material.
-- `critique` sends audio to a local audio language model (for example Music Flamingo in llama.cpp).
-  In a test with Music Flamingo it described a chord progression as one unchanging chord and missed
-  the dropouts. Experimental.
+[CONTRIBUTING.md](CONTRIBUTING.md)
 
-## Docs
+## Licence
 
-[Architecture](docs/architecture.md) · [Writing an evaluator](docs/evaluators.md) ·
-[Benchmark](docs/benchmark.md) · [Models and licences](docs/models.md) ·
-[Contributing](CONTRIBUTING.md)
-
-Apache-2.0
+Apache-2.0. Model weights have their own licences.
