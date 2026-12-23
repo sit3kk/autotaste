@@ -12,7 +12,7 @@ pytest -n auto
   `music-eval validate-evaluators` output in the pull request.
 - A new model adapter needs a pinned revision, an entry in `docs/models.md` with its licence, and a
   comparison with the authors' code on the same file.
-- `docs/examples.md`, `docs/metrics.md` and the pictures are generated. After changing a metric run
-  `python examples/gallery.py`.
-- Do not commit audio, weights or datasets. Fixtures are generated.
+- `docs/examples.md`, `docs/metrics.md`, `docs/audio` and the figures in `docs/img` are generated.
+  After changing a metric run `python examples/gallery.py`.
+- Do not commit audio, weights or datasets. The only exception is the synthetic audio in `docs/audio`.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org).

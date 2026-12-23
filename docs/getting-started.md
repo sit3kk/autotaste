@@ -67,6 +67,9 @@ findings
 - **"outside profile range"** appears only with a profile. Built-in ranges are starting values, not
   rules. [Make your own](testing.md#bounds-from-files-you-accept).
 
+Check the lossless file if you have one. After MP3 coding, clipping and very short gaps are usually no
+longer detected, even if you can hear them.
+
 ## Common options
 
 ```bash

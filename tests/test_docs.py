@@ -21,7 +21,7 @@ def test_links(page):
         if "://" in link:
             continue
         path, _, anchor = link.partition("#")
-        target = page.parent / path if path else page
+        target = page.parent / path.partition("?")[0] if path else page
         assert target.exists(), link
         assert not anchor or anchor in anchors(target), link
 
