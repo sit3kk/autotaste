@@ -216,7 +216,9 @@ def level_dips(
         floor = np.median(level[i + fall : end]) if end > i + fall else level[i + fall]
         if db(p[end : end + 10].max()) > floor + drop:
             out.append((i * hop / sr, end * hop / sr))
-    return out
+    # Three or more close together are short notes or a gate, not dropouts.
+    starts = np.array([a for a, _ in out])
+    return [d for d in out if np.sum(np.abs(starts - d[0]) <= 1.5) < 3]
 
 
 def silent_gaps(x: np.ndarray, sr: int, min_s=0.01, max_s=2.0) -> list[tuple[float, float]]:

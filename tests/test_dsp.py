@@ -183,3 +183,11 @@ def test_decaying_notes_are_not_gaps():
     t = np.arange(SR // 2) / SR
     note = np.sin(2 * np.pi * 220 * t) * np.exp(-t * 25) * 0.5
     assert dsp.gaps(np.abs(np.tile(note, 8)), SR) == []
+
+
+@pytest.mark.parametrize("release", [0.005, 0.01, 0.02])
+def test_staccato_notes_are_not_gaps(release):
+    t = np.arange(SR // 4) / SR
+    note = 0.4 * np.sin(2 * np.pi * 220 * t) * np.exp(-np.maximum(t - 0.15, 0) * 7 / release)
+    noise = np.random.default_rng(0).normal(0, 1e-5, 8 * len(note))
+    assert dsp.gaps(np.abs(np.tile(note, 8) + noise), SR) == []

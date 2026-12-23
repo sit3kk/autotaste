@@ -117,6 +117,8 @@ class Defects(Evaluator):
             "Most clicks are missed after MP3 or AAC coding at 128 kb/s or less.",
             "Square-wave and chiptune material is flat-topped by design.",
             "Gated edits and glitch effects are reported as dropouts or stutters.",
+            "Gaps filled with coding noise are not reported when three or more are within 1.5 s of "
+            "each other, because short notes look the same.",
             "Discontinuities that start a drum hit are not counted as clicks but listed in "
             "ignored_drum_attacks; a real click on a hit or in a repeated loop can be among them.",
         ],

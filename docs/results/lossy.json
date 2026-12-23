@@ -13,7 +13,7 @@
       "false_clipping_limiter": 1
     },
     "mp3_192": {
-      "dropouts_found": 120,
+      "dropouts_found": 118,
       "clicks_found": 85,
       "tracks_with_clipping_6db_found": 26,
       "tracks_with_clipping_3db_found": 9,
@@ -23,7 +23,7 @@
       "false_clipping_limiter": 0
     },
     "mp3_128": {
-      "dropouts_found": 118,
+      "dropouts_found": 115,
       "clicks_found": 23,
       "tracks_with_clipping_6db_found": 25,
       "tracks_with_clipping_3db_found": 6,
@@ -33,7 +33,7 @@
       "false_clipping_limiter": 0
     },
     "mp3_64": {
-      "dropouts_found": 117,
+      "dropouts_found": 114,
       "clicks_found": 3,
       "tracks_with_clipping_6db_found": 22,
       "tracks_with_clipping_3db_found": 6,
@@ -43,7 +43,7 @@
       "false_clipping_limiter": 0
     },
     "aac_128": {
-      "dropouts_found": 119,
+      "dropouts_found": 117,
       "clicks_found": 20,
       "tracks_with_clipping_6db_found": 24,
       "tracks_with_clipping_3db_found": 5,
