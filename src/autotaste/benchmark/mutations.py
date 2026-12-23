@@ -96,6 +96,26 @@ def _stutter(fx, level, rng):
     return x
 
 
+def _then_mp3(name, level, fx, rng):
+    """The fault, then MP3 at about 140 kb/s."""
+    return _mp3_coded(Audio(MUTATIONS[name].apply(fx, level, rng), fx.audio.sr), 0.2)
+
+
+@mutation("mp3_clipping", "technical", (3, 6, 12), "dB", {"flat_peaks_pct": 1})
+def _mp3_clipping(fx, level, rng):
+    return _then_mp3("clipping", level, fx, rng)
+
+
+@mutation("mp3_dropouts", "technical", (1, 3, 6), "count", {"dropout_count": 1})
+def _mp3_dropouts(fx, level, rng):
+    return _then_mp3("dropouts", level, fx, rng)
+
+
+@mutation("mp3_clicks", "technical", (1, 4, 12), "count", {"click_count": 1})
+def _mp3_clicks(fx, level, rng):
+    return _then_mp3("clicks", level, fx, rng)
+
+
 @mutation("level_jump", "technical", (3, 6, 12), "dB", {"max_level_jump_lu": 1})
 def _level_jump(fx, level, rng):
     x = fx.audio.samples.copy()
@@ -217,20 +237,18 @@ def _resample(fx, level, rng):
     return Audio(soxr.resample(fx.audio.samples.T, fx.audio.sr, level).T, int(level))
 
 
-@mutation("mp3", "neutral", (0.0,), "level")
-def _mp3(fx, level, rng):
+def _mp3_coded(audio: Audio, level: float) -> Audio:
+
     buf = io.BytesIO()
-    sf.write(
-        buf,
-        fx.audio.samples.T,
-        fx.audio.sr,
-        format="MP3",
-        subtype="MPEG_LAYER_III",
-        compression_level=level,
-    )
+    sf.write(buf, audio.samples.T, audio.sr, format="MP3", compression_level=level)
     buf.seek(0)
     y, sr = sf.read(buf, dtype="float32", always_2d=True)
     return Audio(y.T, sr)
+
+
+@mutation("mp3", "neutral", (0.0,), "level")
+def _mp3(fx, level, rng):
+    return _mp3_coded(fx.audio, level)
 
 
 @mutation("gain", "neutral", (-6,), "dB")

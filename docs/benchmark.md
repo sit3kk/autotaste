@@ -18,7 +18,7 @@ Most faults are applied at several levels. The changed clip is compared with its
   Measured for clip metrics only.
   The threshold comes from half of the harmless changes and is tested on the other half.
 
-976 runs, beat_this backend, about 12 minutes on 4 cores. Raw data: [validation.json](results/validation.json).
+1120 runs, beat_this backend, about 12 minutes on 4 cores. Raw data: [validation.json](results/validation.json).
 
 | Fault | Metric | Direction | Coverage | Cases |
 |---|---|---|---|---|
@@ -26,6 +26,9 @@ Most faults are applied at several levels. The changed clip is compared with its
 | Dropouts | `dropout_count` | 1.00 | 1.00 | 48 |
 | Clicks | `click_count` | 0.94 | 1.00 | 48 |
 | Repeated buffer | `stutter_count` | 0.90 | 1.00 | 48 |
+| Clipping, then MP3 | `flat_peaks_pct` | 0.56 | 1.00 | 48 |
+| Dropouts, then MP3 | `dropout_count` | 1.00 | 1.00 | 48 |
+| Clicks, then MP3 | `click_count` | 0.88 | 1.00 | 48 |
 | Level jump | `max_level_jump_lu` | 1.00 | 1.00 | 48 |
 | Compression | `psr_db` | 1.00 | 1.00 | 48 |
 | White noise | `spectral_tilt_db_oct` | 0.96 | 1.00 | 48 |
@@ -62,6 +65,8 @@ Weak spots:
 
 - White noise is only separated from harmless changes at 10 dB SNR.
 - One clipped decibel is detected in 62 % of clips, one repeated buffer in 75 %.
+- After MP3 coding `flat_peaks_pct` does not react to 3 dB of clipping. At 6 dB it reacts in 75 % of
+  clips, but the median change of 1.1 is below the warning limit of 2.
 - Shuffled segments are cut at fixed times. When a join happens to land on a beat there is nothing to
   detect, but it still counts as a miss. Reported positions can be more than a second off.
 - Without given times, `music-eval transition` rarely finds the exact transition. In nine synthetic
@@ -74,6 +79,28 @@ Weak spots:
 - `phrase_alignment_error_beats` gives no value when phrase boundaries are unclear.
 - The fallback `onset` beat backend can lock to the off-beat or to double tempo. Use `beats` for
   transitions.
+
+### After MP3 and other lossy coding
+
+Faults put into 15-second excerpts of 40 Music Arena tracks, then coded and decoded. The thresholds
+were set on 40 other tracks. The three faults of a track are at least 1 s apart. Raw data: [lossy.json](results/lossy.json).
+
+| Coding | 50 ms dropouts | Clicks | Clipping 6 dB | Clipping 3 dB | False alarms on the unchanged tracks: dropout / click / clipping |
+|---|---|---|---|---|---|
+| WAV | 120 / 120 | 113 / 120 | 40 / 40 | 39 / 40 | 0 / 2 / 0 |
+| MP3 192 kb/s | 119 / 120 | 87 / 120 | 24 / 40 | 8 / 40 | 0 / 2 / 0 |
+| MP3 128 kb/s | 118 / 120 | 27 / 120 | 24 / 40 | 6 / 40 | 0 / 1 / 1 |
+| MP3 64 kb/s | 118 / 120 | 3 / 120 | 20 / 40 | 6 / 40 | 0 / 0 / 1 |
+| AAC 128 kb/s | 118 / 120 | 18 / 120 | 23 / 40 | 6 / 40 | 0 / 1 / 0 |
+| Opus 96 kb/s | 103 / 120 | 91 / 120 | 19 / 40 | 6 / 40 | 0 / 2 / 0 |
+
+- After lossy coding clipping is reported for the whole file, without a position. A 6 dB limiter was
+  not reported as clipping in any of the 40 tracks.
+- The tracks were MP3 files before the test, so some of the false alarms can be real faults.
+
+```bash
+python examples/lossy.py tracks/ --skip 40 --count 40
+```
 
 ## 2. Agreement with listeners
 

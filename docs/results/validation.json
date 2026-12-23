@@ -12,7 +12,7 @@
     "rock",
     "rubato_piano"
   ],
-  "runs": 976,
+  "runs": 1120,
   "sensitivity": [
     {
       "suite": "clip",
@@ -89,7 +89,7 @@
       ],
       "direction_accuracy": 1.0,
       "direction_ci95": null,
-      "monotonicity": 1.0,
+      "monotonicity": 0.9985383670628746,
       "coverage": 1.0,
       "n": 48,
       "by_style": {
@@ -189,6 +189,135 @@
         "jazz_waltz": 0.6666666666666666,
         "rock": 1.0,
         "rubato_piano": 0.6666666666666666
+      },
+      "group": "technical"
+    },
+    {
+      "suite": "clip",
+      "mutation": "mp3_clipping",
+      "unit": "dB",
+      "metric": "flat_peaks_pct",
+      "expected": "increase",
+      "noise_threshold": 0.0,
+      "levels": [
+        {
+          "level": 3,
+          "median_change": 0.0,
+          "detected": 0.0
+        },
+        {
+          "level": 6,
+          "median_change": 1.1102448586609617,
+          "detected": 0.75
+        },
+        {
+          "level": 12,
+          "median_change": 17.276805019256784,
+          "detected": 1.0
+        }
+      ],
+      "direction_accuracy": 0.5625,
+      "direction_ci95": [
+        0.4791666666666667,
+        0.625
+      ],
+      "monotonicity": 0.8683325344057828,
+      "coverage": 1.0,
+      "n": 48,
+      "by_style": {
+        "acoustic_ballad": 0.6666666666666666,
+        "ambient": 0.6666666666666666,
+        "drum_and_bass": 0.3333333333333333,
+        "hip_hop": 0.5,
+        "house": 0.3333333333333333,
+        "jazz_waltz": 0.6666666666666666,
+        "rock": 0.6666666666666666,
+        "rubato_piano": 0.6666666666666666
+      },
+      "group": "technical"
+    },
+    {
+      "suite": "clip",
+      "mutation": "mp3_dropouts",
+      "unit": "count",
+      "metric": "dropout_count",
+      "expected": "increase",
+      "noise_threshold": 0.0,
+      "levels": [
+        {
+          "level": 1,
+          "median_change": 1.0,
+          "detected": 1.0
+        },
+        {
+          "level": 3,
+          "median_change": 3.0,
+          "detected": 1.0
+        },
+        {
+          "level": 6,
+          "median_change": 6.0,
+          "detected": 1.0
+        }
+      ],
+      "direction_accuracy": 1.0,
+      "direction_ci95": null,
+      "monotonicity": 0.9952729872884718,
+      "coverage": 1.0,
+      "n": 48,
+      "by_style": {
+        "acoustic_ballad": 1.0,
+        "ambient": 1.0,
+        "drum_and_bass": 1.0,
+        "hip_hop": 1.0,
+        "house": 1.0,
+        "jazz_waltz": 1.0,
+        "rock": 1.0,
+        "rubato_piano": 1.0
+      },
+      "group": "technical"
+    },
+    {
+      "suite": "clip",
+      "mutation": "mp3_clicks",
+      "unit": "count",
+      "metric": "click_count",
+      "expected": "increase",
+      "noise_threshold": 0.0,
+      "levels": [
+        {
+          "level": 1,
+          "median_change": 1.0,
+          "detected": 0.625
+        },
+        {
+          "level": 4,
+          "median_change": 3.0,
+          "detected": 0.875
+        },
+        {
+          "level": 12,
+          "median_change": 9.0,
+          "detected": 1.0
+        }
+      ],
+      "direction_accuracy": 0.875,
+      "direction_ci95": [
+        0.7708333333333334,
+        0.9583333333333334
+      ],
+      "monotonicity": 0.9284627724640502,
+      "coverage": 1.0,
+      "n": 48,
+      "by_style": {
+        "acoustic_ballad": 1.0,
+        "ambient": 1.0,
+        "drum_and_bass": 0.8333333333333334,
+        "hip_hop": 0.8333333333333334,
+        "house": 1.0,
+        "jazz_waltz": 0.5,
+        "rock": 0.8333333333333334,
+        "rubato_piano": 1.0
       },
       "group": "technical"
     },
@@ -1469,6 +1598,24 @@
       "n_test": 48
     },
     {
+      "metric": "flat_peaks_pct",
+      "noise_threshold": 0.0,
+      "false_positive_rate": 0.0,
+      "n_test": 48
+    },
+    {
+      "metric": "dropout_count",
+      "noise_threshold": 0.0,
+      "false_positive_rate": 0.0,
+      "n_test": 48
+    },
+    {
+      "metric": "click_count",
+      "noise_threshold": 0.0,
+      "false_positive_rate": 0.0,
+      "n_test": 48
+    },
+    {
       "metric": "max_level_jump_lu",
       "noise_threshold": 0.03496433053419423,
       "false_positive_rate": 0.020833333333333332,
@@ -1587,15 +1734,15 @@
   ],
   "preference_response": [],
   "seconds_per_audio_second": {
-    "defects": 0.005944230769230769,
-    "harmony": 0.02332423641441602,
-    "levels": 0.00771923076923077,
-    "rhythm": 0.07702692307692308,
-    "spectrum": 0.004178071426449178,
-    "stereo": 0.002448076923076923,
-    "structure": 0.001096153846153846,
-    "transition@mix": 0.047515106234414156,
-    "transition@tracks": 0.01657784810126582
+    "defects": 0.007423076923076923,
+    "harmony": 0.020107833302453616,
+    "levels": 0.006740384615384615,
+    "rhythm": 0.06886730769230769,
+    "spectrum": 0.0034365384615384614,
+    "stereo": 0.0022451399411712275,
+    "structure": 0.0010134615384615386,
+    "transition@mix": 0.04778220501270743,
+    "transition@tracks": 0.016812901655306717
   },
   "repeatability": {
     "defects": 0.0,

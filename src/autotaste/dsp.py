@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 from scipy import signal
+from scipy.ndimage import uniform_filter1d
 
 from .audio import Audio
 
@@ -130,6 +131,98 @@ def clipped_runs(x: np.ndarray, sr: int, min_run: int = 3) -> list[tuple[int, in
             if step > 3 * 4 * eps * (2 * n + 4) / n**2:
                 out.append((int(i), int(j) + 1))
     return out
+
+
+def flat_peaks(x: np.ndarray, sr: int) -> float | None:
+    """Percentage points by which flat tops are more common among the loudest waves than among
+    quieter ones of the same length. Clipping still shows here after lossy coding; a limiter, which
+    lowers whole waves, does not. None if the audio is too short or too quiet to tell."""
+    a = np.abs(x.astype(np.float64))
+    sign = np.signbit(x)
+    start = np.concatenate([[0], np.flatnonzero(sign[1:] != sign[:-1]) + 1])
+    n = np.diff(np.append(start, len(a)))
+    peak = np.maximum.reduceat(a, start)
+    # A sine spends 35 % of a half-wave above 0.85 of its peak.
+    flat = np.add.reduceat(a >= 0.85 * np.repeat(peak, n), start) > 0.5 * n
+    keep = n >= 6
+    n, peak, flat, second = n[keep], peak[keep], flat[keep], start[keep] // sr
+    if len(n) < 200 or peak.max() < 1e-3:
+        return None
+    # The ceiling is the level where peaks pile up instead of getting rarer.
+    ref = np.sort(peak)[-max(5, len(peak) // 5000)]
+    edges = np.arange(-12, 2.01, 0.5)
+    count = np.histogram(db((peak / ref) ** 2), edges)[0]
+    pile = [
+        (count[i] + 3) / (count[i - 5 : i - 2].mean() + 3) if count[i] >= 12 else 0
+        for i in range(6, len(count))
+    ]
+    i = int(np.argmax(pile))
+    if pile[i] < 1.15:
+        return 0.0
+    ceiling = ref * 10 ** (edges[i + 6] / 20)
+    top = (peak >= 0.97 * ceiling) & (peak < 1.09 * ceiling)
+    lower = (peak > 0.4 * ceiling) & (peak < 0.8 * ceiling)
+    excess, total = np.zeros((2, second.max() + 1))
+    for shortest in (6, 12, 24, 48, 96, 192):
+        same = (n >= shortest) & (n < 2 * shortest)
+        a, b = top & same, lower & same
+        if a.sum() >= 5 and b.sum() >= 20:
+            np.add.at(excess, second[a], flat[a] - flat[b].mean())
+            np.add.at(total, second[a], 1)
+    # One loud note can have flat tops of its own, so the worst second does not count.
+    rest = np.arange(len(excess)) != np.argmax(excess)
+    return max(0.0, 100 * excess[rest].sum() / total[rest].sum()) if total[rest].any() else 0.0
+
+
+def gaps(x: np.ndarray, sr: int) -> list[tuple[float, float]]:
+    """Silent gaps, and gaps that lossy coding filled with noise."""
+    out = silent_gaps(x, sr)
+    out += [d for d in level_dips(x, sr) if not any(d[0] < b and a < d[1] for a, b in out)]
+    return sorted(out)
+
+
+def level_dips(
+    x: np.ndarray, sr: int, drop: float = 25.0, min_s=0.01, max_s=2.0
+) -> list[tuple[float, float]]:
+    """Places where the level falls by `drop` dB and comes back, each within a few milliseconds."""
+    hop = max(1, sr // 1000)
+    n = len(x) // hop
+    context, fall = 50, 4
+    if n < 2 * context:
+        return []
+    p = (x[: n * hop].astype(np.float64).reshape(n, hop) ** 2).mean(axis=1)
+    level = db(uniform_filter1d(p, 2))
+    total = np.concatenate([[0], np.cumsum(p)])
+    at = np.arange(context, n - fall)
+    before = db((total[at] - total[at - context]) / context)
+    near = db(np.max([p[at - k] for k in range(1, 6)], axis=0))
+    # A note that ends by itself is already fading here; a cut one is not.
+    trend = db((total[at] - total[at - 10]) / 10) - before
+    falls = (
+        (before > -50)
+        & (trend > -6)
+        & (near > before - 10)
+        & (level[at] < near - 8)
+        & (level[at + fall] < np.minimum(before, near) - drop)
+    )
+    out, end = [], 0
+    for i, ref in zip(at[falls], before[falls], strict=True):
+        if i < end:
+            continue
+        back = np.flatnonzero(level[i + fall :] > ref - drop + 3)
+        if not len(back):
+            break
+        end = i + fall + int(back[0])
+        if end + context > n or not min_s <= (end - i) * hop / sr <= max_s:
+            continue
+        floor = np.median(level[i + fall : end]) if end > i + fall else level[i + fall]
+        # A note that fades in is still quiet a few milliseconds later; resumed audio is not.
+        after = min(ref, db(p[end : end + context].mean()))
+        if db(p[end : end + 10].max()) > floor + drop and db(p[end : end + 5].max()) > after - 8:
+            out.append((i * hop / sr, end * hop / sr))
+    # Three or more close together are short notes or a gate, not dropouts.
+    starts = np.array([a for a, _ in out])
+    return [d for d in out if np.sum(np.abs(starts - d[0]) <= 1.5) < 3]
 
 
 def silent_gaps(x: np.ndarray, sr: int, min_s=0.01, max_s=2.0) -> list[tuple[float, float]]:

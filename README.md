@@ -77,7 +77,7 @@ for f in report.findings:
 
 ## What to trust
 
-**Signal and transition metrics** were tested on synthetic audio with known faults (976 runs). The
+**Signal and transition metrics** were tested on synthetic audio with known faults (1120 runs). The
 metric moved in the expected direction in 90-100 % of cases for clipping, dropouts, clicks, level
 jumps, repeated buffers, timing and tempo, beat offset, key distance and gaps. Weaker: two bass
 lines 78-89 %, shuffled segments 65 %. Results on real recordings can be worse.
