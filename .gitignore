@@ -9,3 +9,4 @@ dist/
 /examples/audio/
 /ratings.jsonl
 /gallery/
+/build/
