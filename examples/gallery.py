@@ -476,8 +476,8 @@ INTRO = """# What it catches
 Synthetic music with one known fault each. The numbers and messages are real output, and the pink
 area is what autotaste reported.
 
-The MP3 files are for listening. MP3 coding hides clipping and very short gaps from the program, so
-the commands use WAV files, which you create with:
+The MP3 files are for listening. The numbers come from WAV files, because
+[MP3 coding hides some faults](benchmark.md#after-mp3-and-other-lossy-coding). Create them with:
 
 ```bash
 python examples/gallery.py --audio gallery

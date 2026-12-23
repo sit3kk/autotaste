@@ -160,3 +160,26 @@ def test_single_pop_in_a_quiet_part_is_counted(ms):
     x[2 * SR : 2 * SR + n] += 0.5 * np.exp(-np.arange(n) / (ms * SR / 1000))
     r = Engine(["defects"], cache=False).analyze(Audio(np.stack([x, x]), SR))
     assert r.metric("click_count") == 1
+
+
+@pytest.mark.parametrize("seed", [0, 1])
+def test_gaps_survive_mp3(seed):
+    fx = fixture("rock", seed)
+    engine = Engine(["defects"], cache=False)
+    assert engine.analyze(MUTATIONS["mp3"](fx, 0)).metric("dropout_count") == 0
+    assert engine.analyze(MUTATIONS["mp3_dropouts"](fx, 3)).metric("dropout_count") == 3
+
+
+def test_clipping_is_seen_after_mp3_but_not_a_gain_change():
+    fx = fixture("rock")
+    engine = Engine(["defects"], cache=False)
+    clean = engine.analyze(MUTATIONS["mp3"](fx, 0))
+    clipped = engine.analyze(MUTATIONS["mp3_clipping"](fx, 12))
+    assert clean.metric("flat_peaks_pct") < 2.5
+    assert "clipping_before_coding" in {f.code for f in clipped.findings}
+
+
+def test_decaying_notes_are_not_gaps():
+    t = np.arange(SR // 2) / SR
+    note = np.sin(2 * np.pi * 220 * t) * np.exp(-t * 25) * 0.5
+    assert dsp.gaps(np.abs(np.tile(note, 8)), SR) == []
