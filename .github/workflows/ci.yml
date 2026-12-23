@@ -1,6 +1,7 @@
 name: ci
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -13,10 +14,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {os: ubuntu-latest, python: "3.11"}
-          - {os: ubuntu-latest, python: "3.13"}
-          - {os: macos-latest, python: "3.12"}
+        os: [ubuntu-latest]
+        python: ["3.11", "3.13"]
+        # macOS runners are scarce, so pull requests do not wait for one.
+        include: ${{ fromJSON(github.event_name == 'push' && '[{"os":"macos-latest","python":"3.12"}]' || '[]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

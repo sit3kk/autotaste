@@ -1,0 +1,31 @@
+name: Bug report
+description: A wrong measurement, a failure or a crash
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happens, and what should happen. Do not attach music you have no rights to. A clip from `music-eval synth` or a description of the audio is enough.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform and Python version
+      placeholder: macOS 26, Apple Silicon, Python 3.12
+    validations:
+      required: true

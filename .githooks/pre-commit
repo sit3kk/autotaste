@@ -1,0 +1,6 @@
+#!/bin/sh
+if [ "$(git branch --show-current)" = main ]; then
+  echo "Work on a branch, not on main." >&2
+  exit 1
+fi
+ruff check src tests examples && ruff format --check src tests examples
