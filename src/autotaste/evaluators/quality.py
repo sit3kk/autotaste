@@ -91,7 +91,7 @@ class Defects(Evaluator):
 
     info = EvaluatorInfo(
         name="defects",
-        version="2",
+        version="3",
         category="audio_quality",
         min_duration_s=0.2,
         metrics=[
@@ -149,7 +149,13 @@ class Defects(Evaluator):
         inside = [t for t, d in zip(inside, drums, strict=True) if not d]
         out.metric("click_count", len(inside))
         for a, b, count in _merge([(t, t + 0.001) for t in inside], 0.05):
-            out.finding("click", a, b, f"{count} waveform discontinuities", value=count)
+            out.finding(
+                "click",
+                a,
+                b,
+                f"{count} waveform discontinuit{'y' if count == 1 else 'ies'}",
+                value=count,
+            )
         stuck = dsp.stutters(audio)
         out.metric("stutter_count", len(stuck))
         for a, b, lag in stuck:

@@ -238,6 +238,9 @@ def stutters(audio: Audio, threshold: float = 0.995) -> list[tuple[float, float,
         start = np.arange(len(c)) + i - max_lag
         ncc = c / np.sqrt(np.maximum((power[start + n] - power[start]) * e, 1e-12))
         k = int(ncc.argmax())
+        # A piece repeated many times matches equally well at every multiple of its length.
+        ties = signal.find_peaks(ncc, height=ncc[k] - 1e-3)[0]
+        k = int(ties[-1]) if len(ties) else k
         lag = (len(c) - 1 - k + min_lag) / sr
         if ncc[k] > threshold and _single_lag(ncc, lag, len(c) - 1 + min_lag, sr):
             t0, t1 = i / sr - lag, (i + n) / sr

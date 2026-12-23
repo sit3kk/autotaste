@@ -158,36 +158,36 @@
       "levels": [
         {
           "level": 1,
-          "median_change": 0.0,
-          "detected": 0.25
+          "median_change": 1.0,
+          "detected": 0.75
         },
         {
           "level": 3,
-          "median_change": 2.0,
-          "detected": 0.875
+          "median_change": 3.0,
+          "detected": 1.0
         },
         {
           "level": 6,
-          "median_change": 4.0,
+          "median_change": 5.0,
           "detected": 1.0
         }
       ],
-      "direction_accuracy": 0.75,
+      "direction_accuracy": 0.8958333333333334,
       "direction_ci95": [
-        0.6875,
-        0.8333333333333334
+        0.8125,
+        0.9583333333333334
       ],
-      "monotonicity": 0.8934088000879381,
+      "monotonicity": 0.9507144039873199,
       "coverage": 1.0,
       "n": 48,
       "by_style": {
-        "acoustic_ballad": 0.6666666666666666,
-        "ambient": 0.6666666666666666,
+        "acoustic_ballad": 0.8333333333333334,
+        "ambient": 1.0,
         "drum_and_bass": 1.0,
-        "hip_hop": 0.8333333333333334,
-        "house": 0.8333333333333334,
+        "hip_hop": 1.0,
+        "house": 1.0,
         "jazz_waltz": 0.6666666666666666,
-        "rock": 0.6666666666666666,
+        "rock": 1.0,
         "rubato_piano": 0.6666666666666666
       },
       "group": "technical"
@@ -1587,15 +1587,15 @@
   ],
   "preference_response": [],
   "seconds_per_audio_second": {
-    "defects": 0.006644230769230769,
-    "harmony": 0.029905957156015094,
-    "levels": 0.009892307692307692,
-    "rhythm": 0.0821210988798764,
-    "spectrum": 0.004401923076923078,
-    "stereo": 0.0028615384615384614,
-    "structure": 0.0013884615384615385,
-    "transition@mix": 0.061078860759493675,
-    "transition@tracks": 0.0322
+    "defects": 0.005944230769230769,
+    "harmony": 0.02332423641441602,
+    "levels": 0.00771923076923077,
+    "rhythm": 0.07702692307692308,
+    "spectrum": 0.004178071426449178,
+    "stereo": 0.002448076923076923,
+    "structure": 0.001096153846153846,
+    "transition@mix": 0.047515106234414156,
+    "transition@tracks": 0.01657784810126582
   },
   "repeatability": {
     "defects": 0.0,

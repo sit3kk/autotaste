@@ -2,6 +2,8 @@ import numpy as np
 import pytest
 
 from autotaste import Audio, Engine, dsp
+from autotaste.benchmark import synth
+from autotaste.benchmark.mutations import MUTATIONS
 from conftest import SR, fixture, sine
 
 
@@ -72,6 +74,17 @@ def test_drum_attacks_are_not_clicks():
     assert r.metric("click_count") == 1
     assert [f.start for f in r.findings if f.code == "click"] == pytest.approx([4.33], abs=0.01)
     assert len(r.results[0].details["ignored_drum_attacks"]) == 14
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_repeats_are_found_despite_file_rounding(seed):
+    # Every multiple of the lag fits equally well; rounding must not decide which one is used.
+    x = MUTATIONS["stutter"](synth.render("house", seed, 16), 1).samples
+    for bits in (16, 24):
+        y = np.round(x * 2 ** (bits - 1)) / 2 ** (bits - 1)
+        found = dsp.stutters(Audio(y, SR))
+        assert len(found) == 1
+        assert found[0][2] == pytest.approx(0.12, abs=0.001)
 
 
 @pytest.mark.parametrize("style", ["house", "rock", "acoustic_ballad", "ambient"])

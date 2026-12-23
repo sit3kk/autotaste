@@ -25,7 +25,7 @@ Most faults are applied at several levels. The changed clip is compared with its
 | Clipping | `clipped_samples_pct` | 0.91 | 1.00 | 64 |
 | Dropouts | `dropout_count` | 1.00 | 1.00 | 48 |
 | Clicks | `click_count` | 0.94 | 1.00 | 48 |
-| Repeated buffer | `stutter_count` | 0.75 | 1.00 | 48 |
+| Repeated buffer | `stutter_count` | 0.90 | 1.00 | 48 |
 | Level jump | `max_level_jump_lu` | 1.00 | 1.00 | 48 |
 | Compression | `psr_db` | 1.00 | 1.00 | 48 |
 | White noise | `spectral_tilt_db_oct` | 0.96 | 1.00 | 48 |
@@ -61,7 +61,11 @@ identical values.
 Weak spots:
 
 - White noise is only separated from harmless changes at 10 dB SNR.
-- One clipped decibel is detected in 62 % of clips, one repeated buffer in 25 %.
+- One clipped decibel is detected in 62 % of clips, one repeated buffer in 75 %.
+- Shuffled segments are cut at fixed times. When a join happens to land on a beat there is nothing to
+  detect, but it still counts as a miss. Reported positions can be more than a second off.
+- Without given times, `music-eval transition` rarely finds the exact transition. In nine synthetic
+  mixes it never matched the range and in three it missed it completely.
 - `bass_overlap_pct` did not react in 2 of 9 pairs (house into house, jazz into jazz);
   `bass_buildup_db` did not in one (ambient into ballad).
 - One click is detected in 75 % of clips. A click that coincides with a drum attack can be counted as
