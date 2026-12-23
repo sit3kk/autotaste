@@ -18,7 +18,7 @@ Most faults are applied at several levels. The changed clip is compared with its
   Measured for clip metrics only.
   The threshold comes from half of the harmless changes and is tested on the other half.
 
-976 runs, beat_this backend, about 12 minutes on 4 cores. Raw data: [validation.json](results/validation.json).
+1120 runs, beat_this backend, about 12 minutes on 4 cores. Raw data: [validation.json](results/validation.json).
 
 | Fault | Metric | Direction | Coverage | Cases |
 |---|---|---|---|---|
@@ -26,6 +26,9 @@ Most faults are applied at several levels. The changed clip is compared with its
 | Dropouts | `dropout_count` | 1.00 | 1.00 | 48 |
 | Clicks | `click_count` | 0.94 | 1.00 | 48 |
 | Repeated buffer | `stutter_count` | 0.90 | 1.00 | 48 |
+| Clipping, then MP3 | `flat_peaks_pct` | 0.56 | 1.00 | 48 |
+| Dropouts, then MP3 | `dropout_count` | 1.00 | 1.00 | 48 |
+| Clicks, then MP3 | `click_count` | 0.88 | 1.00 | 48 |
 | Level jump | `max_level_jump_lu` | 1.00 | 1.00 | 48 |
 | Compression | `psr_db` | 1.00 | 1.00 | 48 |
 | White noise | `spectral_tilt_db_oct` | 0.96 | 1.00 | 48 |
@@ -62,6 +65,8 @@ Weak spots:
 
 - White noise is only separated from harmless changes at 10 dB SNR.
 - One clipped decibel is detected in 62 % of clips, one repeated buffer in 75 %.
+- After MP3 coding `flat_peaks_pct` does not react to 3 dB of clipping. At 6 dB it reacts in 75 % of
+  clips, but the median change of 1.1 is below the warning limit of 2.
 - Shuffled segments are cut at fixed times. When a join happens to land on a beat there is nothing to
   detect, but it still counts as a miss. Reported positions can be more than a second off.
 - Without given times, `music-eval transition` rarely finds the exact transition. In nine synthetic
