@@ -91,11 +91,20 @@ class Defects(Evaluator):
 
     info = EvaluatorInfo(
         name="defects",
-        version="3",
+        version="4",
         category="audio_quality",
         min_duration_s=0.2,
         metrics=[
             spec("clipped_samples_pct", "%", TECH, LOWER, "Samples in flat-topped peaks", (0, 100)),
+            spec(
+                "flat_peaks_pct",
+                "pp",
+                TECH,
+                LOWER,
+                "Flat tops among the loudest waves, above their share in quieter ones. "
+                "Shows clipping that was followed by MP3 or other lossy coding",
+                (0, 100),
+            ),
             spec("dropout_count", "count", TECH, LOWER, "Abrupt gaps of 10 ms to 2 s"),
             spec("click_count", "count", TECH, LOWER, "Isolated waveform discontinuities"),
             spec(
@@ -103,14 +112,16 @@ class Defects(Evaluator):
             ),
         ],
         limitations=[
-            "Hard clipping only: soft saturation, and clipping followed by lossy coding or "
-            "filtering, leave no flat tops.",
+            "clipped_samples_pct needs lossless audio. After lossy coding use flat_peaks_pct: it "
+            "shows only heavy clipping (about 6 dB) and gives no position.",
+            "Most clicks are missed after MP3 or AAC coding at 128 kb/s or less.",
             "Square-wave and chiptune material is flat-topped by design.",
             "Gated edits and glitch effects are reported as dropouts or stutters.",
             "Discontinuities that start a drum hit are not counted as clicks but listed in "
             "ignored_drum_attacks; a real click on a hit or in a repeated loop can be among them.",
         ],
     )
+    defaults = {"flat_peaks_pp": 2.5}
 
     def run(self, audio, ctx, out):
         n = audio.samples.shape[1]
@@ -125,8 +136,18 @@ class Defects(Evaluator):
                 out.finding(
                     "clipping", a, b, f"{count} clipped peaks", value=count, severity=Severity.ERROR
                 )
+        flat = max(dsp.flat_peaks(ch) for ch in audio.samples)
+        out.metric("flat_peaks_pct", flat)
+        if flat > self.params["flat_peaks_pp"] and not spans:
+            out.finding(
+                "clipping_before_coding",
+                0,
+                audio.duration,
+                "loudest peaks have flat tops: probably clipped, then coded or filtered",
+                value=flat,
+            )
         mono = audio.mono()
-        gaps = dsp.silent_gaps(np.abs(audio.samples).max(axis=0), audio.sr)
+        gaps = dsp.gaps(np.abs(audio.samples).max(axis=0), audio.sr)
         out.metric("dropout_count", len(gaps))
         for a, b in gaps:
             out.finding(

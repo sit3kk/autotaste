@@ -14,11 +14,13 @@ Evaluators marked *optional* run only when selected, for example `-e +tunejury`.
 | Metric | Unit | Kind | Better | Meaning |
 |---|---|---|---|---|
 | `clipped_samples_pct` | % | technical | lower | Samples in flat-topped peaks |
+| `flat_peaks_pct` | pp | technical | lower | Flat tops among the loudest waves, above their share in quieter ones. Shows clipping that was followed by MP3 or other lossy coding |
 | `dropout_count` | count | technical | lower | Abrupt gaps of 10 ms to 2 s |
 | `click_count` | count | technical | lower | Isolated waveform discontinuities |
 | `stutter_count` | count | contextual | lower | Exact waveform repeats at a 30-1000 ms lag |
 
-- Hard clipping only: soft saturation, and clipping followed by lossy coding or filtering, leave no flat tops.
+- clipped_samples_pct needs lossless audio. After lossy coding use flat_peaks_pct: it shows only heavy clipping (about 6 dB) and gives no position.
+- Most clicks are missed after MP3 or AAC coding at 128 kb/s or less.
 - Square-wave and chiptune material is flat-topped by design.
 - Gated edits and glitch effects are reported as dropouts or stutters.
 - Discontinuities that start a drum hit are not counted as clicks but listed in ignored_drum_attacks; a real click on a hit or in a repeated loop can be among them.
