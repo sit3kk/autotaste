@@ -107,6 +107,12 @@ def test_transition_command(mix, tmp_path):
     assert v == pytest.approx(40, abs=5)
 
 
+def test_transition_prints_where_it_looked(mix, tmp_path):
+    mix.audio.save(tmp_path / "m.wav")
+    out = ok("transition", tmp_path / "m.wav", "--start", 20, "--end", 24.5, "--beats", "onset")
+    assert "transition  20.00-24.50 s" in out
+
+
 def test_errors(files):
     r = run.invoke(app, ["analyze", str(files / "missing.wav")])
     assert r.exit_code != 0

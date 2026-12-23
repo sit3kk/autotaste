@@ -139,7 +139,7 @@ def phrase_phase(
 class Transition(Evaluator):
     info = EvaluatorInfo(
         name="transition",
-        version="2",
+        version="3",
         category="transition",
         requires=["transition"],
         whole_track=True,
@@ -245,6 +245,7 @@ class Transition(Evaluator):
         start, end = max(0.0, start), min(audio.duration, max(end, start))
         if start >= audio.duration:
             raise ValueError("transition lies outside the audio")
+        out.details["region"] = [round(t + audio.start, 2) for t in (start, end)]
         out.metric("transition_duration_s", end - start)
         pre = audio.slice(max(0, start - SIDE), start) if start > 1 else None
         post = (

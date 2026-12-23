@@ -115,11 +115,13 @@ def show(report: Report) -> None:
         if r.status != "ok":
             typer.echo(f"\n{r.evaluator}: {r.status} ({r.message})")
             continue
-        typer.echo(f"\n{r.evaluator}")
+        region = r.details.get("region")
+        at = f"  {region[0]:.2f}-{region[1]:.2f} s" if region else ""
+        typer.echo(f"\n{r.evaluator}{at}")
         for k, m in r.metrics.items():
             text = f"{num(m.value)} {m.unit}" if m.value is not None else f"- ({m.reason})"
             flag = "  outside profile range" if k in outside else ""
-            typer.echo(f"  {k:<32}{text:<20}{m.kind.value}{flag}")
+            typer.echo(f"  {k:<32}{text:<20}  {m.kind.value}{flag}")
     if report.findings:
         typer.echo("\nfindings")
         for f in report.findings:
